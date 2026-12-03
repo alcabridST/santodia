@@ -226,17 +226,15 @@
     }
 
     .category-badge {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      padding: 4px 10px;
+      display: inline-block;
+      padding: 3px 10px;
       border-radius: 50px;
       font-size: 0.72rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(4px);
+      background: var(--bg);
+      border: 1px solid var(--border);
     }
 
     .category-badge.doce { color: #b45309; }
@@ -860,17 +858,19 @@
         card.innerHTML = `
           <div class="card-img-wrap">
             <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="if(!this.dataset.retry){this.dataset.retry=1;this.src=this.src.includes('/images/')?this.src.replace('/images/','/'):this.src.replace(/([^\/]+)$/,'images/$1');}">
-            <span class="category-badge ${p.category}">${p.category === 'doce' ? 'Doce' : 'Salgada'}</span>
-          </div>
+            </div>
           <div class="card-body">
-            <h3 class="card-title">${p.name}</h3>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+              <h3 class="card-title" style="margin-bottom: 0;">${p.name}</h3>
+              <span class="category-badge ${p.category}">${p.category === 'doce' ? 'Doce' : 'Salgada'}</span>
+            </div>
             <p class="card-desc">${p.description}</p>
             
             <div class="size-selector-title">Escolha o Tamanho:</div>
             <div class="size-pills">
               <div class="size-pill ${p.prices.Peq === null ? 'disabled' : ''} ${currentSize === 'Peq' ? 'active' : ''}" 
                    onclick="selectSize('${p.id}', 'Peq')">
-                Peq ${p.prices.Peq ? '(R$ ' + p.prices.Peq.toFixed(2).replace('.', ',') + ')' : ''}
+                Pequena ${p.prices.Peq ? '(R$ ' + p.prices.Peq.toFixed(2).replace('.', ',') + ')' : ''}
               </div>
               <div class="size-pill ${p.prices.Med === null ? 'disabled' : ''} ${currentSize === 'Med' ? 'active' : ''}" 
                    onclick="selectSize('${p.id}', 'Med')">
