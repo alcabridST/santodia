@@ -859,7 +859,7 @@
         card.className = "card";
         card.innerHTML = `
           <div class="card-img-wrap">
-            <img src="${p.image}" alt="${p.name}" loading="lazy">
+            <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="if(!this.dataset.retry){this.dataset.retry=1;this.src=this.src.includes('/images/')?this.src.replace('/images/','/'):this.src.replace(/([^\/]+)$/,'images/$1');}">
             <span class="category-badge ${p.category}">${p.category === 'doce' ? 'Doce' : 'Salgada'}</span>
           </div>
           <div class="card-body">
