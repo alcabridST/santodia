@@ -45,53 +45,52 @@
       padding-bottom: 90px;
     }
 
-    /* HEADER */
+    /* HEADER REESTRUTURADO E BALANCEADO */
     header {
-      background: linear-gradient(180deg, #fff9f5 0%, var(--bg) 100%);
-      padding: 28px 16px 20px;
-      text-align: center;
+      background: linear-gradient(180deg, #fffdfa 0%, var(--bg) 100%);
+      padding: 34px 20px 26px;
       border-bottom: 1px solid var(--border);
     }
 
-    .brand-badge {
-      display: inline-flex;
+    .header-layout {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
       align-items: center;
-      gap: 6px;
-      background: var(--primary-light);
-      color: var(--primary);
-      padding: 6px 14px;
-      border-radius: 50px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      margin-bottom: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .header-center {
+      text-align: center;
+      flex: 1;
+      min-width: 0;
     }
 
     .brand-title {
       font-family: 'Playfair Display', serif;
-      font-size: 2.1rem;
+      font-size: 2.6rem;
       font-weight: 700;
       color: var(--primary);
       letter-spacing: -0.5px;
-      line-height: 1.15;
+      line-height: 1.1;
+      margin-bottom: 4px;
     }
 
     .brand-tagline {
       font-family: 'Playfair Display', serif;
       font-style: italic;
       color: var(--accent);
-      font-size: 1.05rem;
-      margin-top: 4px;
+      font-size: 1.12rem;
+      margin-bottom: 12px;
     }
 
     .brand-meta {
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 16px;
-      margin-top: 14px;
-      font-size: 0.85rem;
+      gap: 14px;
+      font-size: 0.86rem;
       color: var(--text-muted);
       flex-wrap: wrap;
     }
@@ -102,7 +101,167 @@
       font-weight: 600;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
+      transition: opacity 0.2s;
+    }
+
+    .brand-meta a:hover {
+      opacity: 0.8;
+    }
+
+    /* SELO 100% ARTESANAL (LADO ESQUERDO - FIGURA 02.PNG) */
+    .stamp-left-wrap {
+      flex: 0 0 120px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .seal-artesanal {
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background: #c85633;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transform: rotate(-10deg);
+      box-shadow: 0 8px 20px rgba(200, 86, 51, 0.35);
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      outline: 2px dashed #c85633;
+      outline-offset: -7px;
+      user-select: none;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      cursor: default;
+    }
+
+    .seal-artesanal:hover {
+      transform: rotate(-4deg) scale(1.06);
+      box-shadow: 0 10px 24px rgba(200, 86, 51, 0.45);
+    }
+
+    .seal-art-number {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.5px;
+      margin-bottom: 3px;
+      color: #ffffff;
+    }
+
+    .seal-art-label {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      line-height: 1;
+      color: #ffffff;
+    }
+
+    /* SELO AMOR EM CADA PEDAÇO (LADO DIREITO - FIGURA 03.PNG) */
+    .stamp-right-wrap {
+      flex: 0 0 160px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .badge-amor {
+      background: #481f13;
+      color: #f9b237;
+      border-radius: 20px;
+      padding: 12px 18px;
+      text-align: center;
+      transform: rotate(6deg);
+      box-shadow: 0 8px 20px rgba(72, 31, 19, 0.3);
+      border: 2px solid rgba(249, 178, 55, 0.5);
+      user-select: none;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      cursor: default;
+    }
+
+    .badge-amor:hover {
+      transform: rotate(2deg) scale(1.06);
+      box-shadow: 0 10px 24px rgba(72, 31, 19, 0.42);
+    }
+
+    .badge-amor-text {
+      font-family: 'Shrikhand', 'Playfair Display', cursive, serif;
+      font-size: 1.15rem;
+      line-height: 1.2;
+      display: block;
+      color: #f9b237;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+      letter-spacing: 0.4px;
+    }
+
+    .badge-amor-sub {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #fde6b8;
+      display: block;
+      margin-top: 4px;
+    }
+
+    /* RESPONSIVIDADE DO CABEÇALHO */
+    @media (max-width: 768px) {
+      header {
+        padding: 22px 14px 18px;
+      }
+      .header-layout {
+        display: grid;
+        grid-template-areas:
+          "center center"
+          "left right";
+        justify-items: center;
+        align-items: center;
+        gap: 14px;
+      }
+      .header-center {
+        grid-area: center;
+      }
+      .stamp-left-wrap {
+        grid-area: left;
+        justify-self: end;
+      }
+      .stamp-right-wrap {
+        grid-area: right;
+        justify-self: start;
+      }
+      .seal-artesanal {
+        width: 86px;
+        height: 86px;
+      }
+      .seal-art-number {
+        font-size: 1.3rem;
+      }
+      .seal-art-label {
+        font-size: 0.55rem;
+      }
+      .badge-amor {
+        padding: 10px 14px;
+        border-radius: 16px;
+      }
+      .badge-amor-text {
+        font-size: 0.98rem;
+      }
+      .badge-amor-sub {
+        font-size: 0.54rem;
+      }
+      .brand-title {
+        font-size: 2.1rem;
+      }
+      .brand-tagline {
+        font-size: 1rem;
+      }
     }
 
     /* CONTAINER */
