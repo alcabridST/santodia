@@ -6,7 +6,7 @@
   <title>Santo Dia - Tortas Artesanais | Cardápio & Encomendas</title>
   <meta name="description" content="Tortas doces e salgadas artesanais com amor em cada pedaço. Faça sua encomenda direta pelo WhatsApp.">
   <!-- HEADERS & POLÍTICAS DE SEGURANÇA (Checklist Geraldo Alvês #03, #48, #54, #57) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline';">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -90,10 +90,23 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 14px;
+      gap: 10px 18px;
       font-size: 0.86rem;
       color: var(--text-muted);
       flex-wrap: wrap;
+    }
+    .brand-meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .brand-meta a.wa-link {
+      color: #15803d;
+    }
+    .brand-meta a.wa-link svg {
+      color: #25D366;
+      flex-shrink: 0;
     }
 
     .brand-meta a {
@@ -288,8 +301,8 @@
     .filters::-webkit-scrollbar { display: none; }
 
     .filter-btn {
-      flex: 1;
-      min-width: 100px;
+      flex: 1 0 auto;
+      min-width: max-content;
       padding: 10px 18px;
       border-radius: 50px;
       border: 1px solid var(--border);
@@ -563,6 +576,35 @@
     .cart-float-price {
       font-weight: 700;
       font-size: 1.1rem;
+      white-space: nowrap;
+    }
+
+    /* DISCREET FOOTER WITH ADMIN LINK */
+    .site-footer {
+      max-width: 1100px;
+      margin: 42px auto 0;
+      padding: 18px 16px 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .admin-entry-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      opacity: 0.72;
+      transition: opacity 0.2s, color 0.2s;
+    }
+    .admin-entry-link:hover {
+      opacity: 1;
+      color: var(--primary);
     }
 
     /* MODAL */
@@ -789,16 +831,18 @@
         <p class="brand-tagline">Tortas Artesanais Doces & Salgadas</p>
         
         <div class="brand-meta">
-          <a href="https://instagram.com/santodiaartesanal" target="_blank" rel="noopener">
+          <a class="brand-meta-item" href="https://instagram.com/santodiaartesanal" target="_blank" rel="noopener">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
             @santodiaartesanal
           </a>
-          <span>•</span>
-          <a href="https://wa.me/5514998026859" target="_blank" rel="noopener" style="color: inherit; text-decoration: none;">
-            WhatsApp: (14) 99802-6859
+          <a class="brand-meta-item wa-link" href="https://wa.me/5514998026859" target="_blank" rel="noopener" title="Falar no WhatsApp">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+            (14) 99802-6859
           </a>
-          <span>•</span>
-          <span>Botucatu - SP</span>
+          <span class="brand-meta-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            Botucatu - SP
+          </span>
         </div>
       </div>
 
@@ -829,6 +873,14 @@
     <!-- GRID -->
     <div class="grid" id="productGrid"></div>
   </main>
+
+  <footer class="site-footer">
+    <span>© Santo Dia Tortas Artesanais • Botucatu - SP</span>
+    <a class="admin-entry-link" href="admin.html" title="Área Administrativa">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+      Área Admin
+    </a>
+  </footer>
 
   <!-- FLOATING CART BAR -->
   <div class="cart-float-bar" id="cartFloatBar" onclick="openCartModal()">
@@ -917,8 +969,13 @@
     </div>
   </div>
 
+  <script src="config.js"></script>
   <script>
-    const WHATSAPP_NUMBER = "5514998026859";
+    const CFG = window.SANTO_DIA_CONFIG || {};
+    const WHATSAPP_NUMBER = CFG.WHATSAPP_NUMBER || "5514998026859";
+    function getAppsScriptUrl() {
+      return (CFG.APPS_SCRIPT_URL || localStorage.getItem("santodia_apps_script_url") || "").trim();
+    }
 
     const products = [
       // DOCES
@@ -926,7 +983,7 @@
         id: "doce-maca",
         name: "Torta de Maçã",
         category: "doce",
-        image: "images/doce-maca.png",
+        image: "doce-maca.png",
         description: "Massa amanteigada, creme especial de laranja com baunilha e cobertura delicada com filetes finos de maçã.",
         prices: { Peq: 15.00, Med: 30.00, Gde: 60.00 }
       },
@@ -934,7 +991,7 @@
         id: "doce-limao",
         name: "Torta de Limão",
         category: "doce",
-        image: "images/doce-limao.png",
+        image: "doce-limao.png",
         description: "Massa amanteigada tradicional, creme aveludado de limão e raspas frescas de limão siciliano.",
         prices: { Peq: 14.00, Med: 28.00, Gde: 55.00 }
       },
@@ -942,7 +999,7 @@
         id: "doce-maracuja",
         name: "Torta de Maracujá",
         category: "doce",
-        image: "images/doce-maracuja.png",
+        image: "doce-maracuja.png",
         description: "Massa amanteigada crocante, creme suave de maracujá e calda artesanal com sementes.",
         prices: { Peq: 14.00, Med: 28.00, Gde: 55.00 }
       },
@@ -950,7 +1007,7 @@
         id: "doce-frutverm",
         name: "Torta de Frutas Vermelhas",
         category: "doce",
-        image: "images/doce-frutas-vermelhas.png",
+        image: "doce-frutas-vermelhas.png",
         description: "Massa amanteigada, creme leve de iogurte e generosa geléia artesanal de frutas vermelhas frescas.",
         prices: { Peq: 17.00, Med: 35.00, Gde: 65.00 }
       },
@@ -958,7 +1015,7 @@
         id: "doce-pistache",
         name: "Torta de Pistache",
         category: "doce",
-        image: "images/doce-pistache.png",
+        image: "doce-pistache.png",
         description: "Massa amanteigada, ganache nobre de pistache com chocolate branco, raspas e pistache crocante picado.",
         prices: { Peq: null, Med: 40.00, Gde: 70.00 }
       },
@@ -968,7 +1025,7 @@
         id: "salgada-costela",
         name: "Torta de Costela",
         category: "salgada",
-        image: "images/salgada-costela.jpg",
+        image: "salgada-costela.jpg",
         description: "Massa amanteigada dourada com recheio abundante de costela bovina desfiada lentamente, requeijão cremoso e mussarela.",
         prices: { Peq: null, Med: 40.00, Gde: 70.00 }
       },
@@ -976,7 +1033,7 @@
         id: "salgada-frango",
         name: "Torta de Frango com Requeijão",
         category: "salgada",
-        image: "images/salgada-frango.jpg",
+        image: "salgada-frango.jpg",
         description: "Massa amanteigada delicada com recheio suculento de peito de frango desfiado, legumes selecionados, azeitonas e requeijão.",
         prices: { Peq: 14.00, Med: 28.00, Gde: 55.00 }
       },
@@ -984,7 +1041,7 @@
         id: "salgada-alho-poro",
         name: "Torta de Alho Poró",
         category: "salgada",
-        image: "images/salgada-alho-poro.jpg",
+        image: "salgada-alho-poro.jpg",
         description: "Massa amanteigada recheada com alho-poró fresco refogado, cubinhos de bacon crocante, parmesão, mussarela e requeijão.",
         prices: { Peq: 15.00, Med: 30.00, Gde: 60.00 }
       },
@@ -992,7 +1049,7 @@
         id: "salgada-brocolis",
         name: "Torta de Brócolis com Bacon",
         category: "salgada",
-        image: "images/salgada-brocolis.jpg",
+        image: "salgada-brocolis.jpg",
         description: "Massa amanteigada, brócolis frescos, bacon dourado, combinação de queijos (parmesão e mussarela) e requeijão cremoso.",
         prices: { Peq: 14.00, Med: 28.00, Gde: 55.00 }
       },
@@ -1000,7 +1057,7 @@
         id: "salgada-calabresa",
         name: "Torta de Calabresa Especial",
         category: "salgada",
-        image: "images/salgada-calabresa.jpg",
+        image: "salgada-calabresa.jpg",
         description: "Massa amanteigada com recheio especial de calabresa fresca, calabresa cozida, salame italiano defumado e Catupiry original.",
         prices: { Peq: null, Med: 45.00, Gde: 75.00 }
       }
@@ -1009,10 +1066,34 @@
     let cart = [];
     const selectedSizes = {};
 
-    function init() {
+    async function init() {
       renderProducts();
       setupFilters();
       setupSearch();
+      await loadMenuOverrides();
+    }
+
+    async function loadMenuOverrides() {
+      const url = getAppsScriptUrl();
+      if (!url) return;
+      try {
+        const res = await fetch(`${url}?action=getMenuOverrides`, { method: "GET" });
+        const data = await res.json();
+        if (data && data.ok && data.overrides) {
+          products.forEach(p => {
+            const ov = data.overrides[p.id];
+            if (!ov) return;
+            p.paused = (ov.ativo === false);
+            if (ov.Peq !== undefined) p.prices.Peq = ov.Peq;
+            if (ov.Med !== undefined) p.prices.Med = ov.Med;
+            if (ov.Gde !== undefined) p.prices.Gde = ov.Gde;
+          });
+          const activeBtn = document.querySelector(".filter-btn.active");
+          const cat = activeBtn ? activeBtn.getAttribute("data-category") : "all";
+          const q = document.getElementById("searchInput").value || "";
+          renderProducts(cat, q);
+        }
+      } catch (_) {}
     }
 
     function renderProducts(category = "all", query = "") {
@@ -1020,6 +1101,7 @@
       grid.innerHTML = "";
 
       const filtered = products.filter(p => {
+        if (p.paused) return false;
         const matchesCategory = category === "all" || p.category === category;
         const matchesQuery = p.name.toLowerCase().includes(query.toLowerCase()) || 
                              p.description.toLowerCase().includes(query.toLowerCase());
@@ -1050,17 +1132,17 @@
             
             <div class="size-selector-title">Escolha o Tamanho:</div>
             <div class="size-pills">
-              <div class="size-pill ${p.prices.Peq === null ? 'disabled' : ''} ${currentSize === 'Peq' ? 'active' : ''}" 
+              <div class="size-pill ${p.prices.Peq === null ? 'disabled' : ''} ${currentSize === 'Peq' ? 'active' : ''}" data-size="Peq"
                    onclick="selectSize('${p.id}', 'Peq')">
-                Pequena ${p.prices.Peq ? '(R$ ' + p.prices.Peq.toFixed(2).replace('.', ',') + ')' : ''}
+                Pequena ${p.prices.Peq ? '<br><span style="white-space:nowrap;">R$&nbsp;' + p.prices.Peq.toFixed(2).replace('.', ',') + '</span>' : ''}
               </div>
-              <div class="size-pill ${p.prices.Med === null ? 'disabled' : ''} ${currentSize === 'Med' ? 'active' : ''}" 
+              <div class="size-pill ${p.prices.Med === null ? 'disabled' : ''} ${currentSize === 'Med' ? 'active' : ''}" data-size="Med"
                    onclick="selectSize('${p.id}', 'Med')">
-                Média ${p.prices.Med ? '(R$ ' + p.prices.Med.toFixed(2).replace('.', ',') + ')' : ''}
+                Média ${p.prices.Med ? '<br><span style="white-space:nowrap;">R$&nbsp;' + p.prices.Med.toFixed(2).replace('.', ',') + '</span>' : ''}
               </div>
-              <div class="size-pill ${p.prices.Gde === null ? 'disabled' : ''} ${currentSize === 'Gde' ? 'active' : ''}" 
+              <div class="size-pill ${p.prices.Gde === null ? 'disabled' : ''} ${currentSize === 'Gde' ? 'active' : ''}" data-size="Gde"
                    onclick="selectSize('${p.id}', 'Gde')">
-                Grande ${p.prices.Gde ? '(R$ ' + p.prices.Gde.toFixed(2).replace('.', ',') + ')' : ''}
+                Grande ${p.prices.Gde ? '<br><span style="white-space:nowrap;">R$&nbsp;' + p.prices.Gde.toFixed(2).replace('.', ',') + '</span>' : ''}
               </div>
             </div>
 
@@ -1095,7 +1177,7 @@
       if (parentCard) {
         const pills = parentCard.querySelectorAll(".size-pill");
         pills.forEach(pill => pill.classList.remove("active"));
-        const targetPill = Array.from(pills).find(pill => pill.innerText.toLowerCase().startsWith(size.toLowerCase()));
+        const targetPill = parentCard.querySelector(`.size-pill[data-size="${size}"]`);
         if (targetPill) targetPill.classList.add("active");
       }
     }
@@ -1264,7 +1346,50 @@
         itemsText += `• ${item.qty}x ${item.name} (${sizeLabels[item.size]}) - R$ ${itemTotal.toFixed(2).replace('.', ',')}\n`;
       });
 
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const orderId = `SD-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${rand}`;
+
+      const orderRecord = {
+        id: orderId,
+        createdAt: now.toISOString(),
+        status: "Novo",
+        clientName: name,
+        clientPhone: phone,
+        deliveryType: deliveryType,
+        clientAddress: deliveryType === "Entrega" ? address : "",
+        orderDate: orderDate,
+        orderTime: orderTime,
+        paymentMethod: paymentMethod,
+        items: cart.map(it => ({ id: it.id, name: it.name, size: sizeLabels[it.size] || it.size, qty: it.qty, price: it.price })),
+        total: Number(total.toFixed(2)),
+        notes: notes,
+        origin: "Cardápio Web"
+      };
+
+      // Salva backup local imediato
+      try {
+        const localOrders = JSON.parse(localStorage.getItem("santodia_orders_local") || "[]");
+        localOrders.unshift(orderRecord);
+        localStorage.setItem("santodia_orders_local", JSON.stringify(localOrders.slice(0, 300)));
+      } catch (_) {}
+
+      // Envia para Google Sheets (Apps Script) sem atrasar o WhatsApp
+      const scriptUrl = getAppsScriptUrl();
+      if (scriptUrl) {
+        try {
+          fetch(scriptUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "createOrder", order: orderRecord }),
+            keepalive: true
+          }).catch(() => {});
+        } catch (_) {}
+      }
+
       let msg = `*NOVA ENCOMENDA - SANTO DIA TORTAS ARTESANAIS* 🥧\n`;
+      msg += `*Pedido:* #${orderId}\n`;
       msg += `----------------------------------------\n`;
       msg += `*Cliente:* ${name}\n`;
       msg += `*Telefone:* ${phone}\n`;
@@ -1284,6 +1409,11 @@
 
       const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
       window.open(url, "_blank");
+
+      // Limpa a sacola após enviar
+      cart = [];
+      updateCartUI();
+      closeCartModal();
     }
 
     function setupFilters() {

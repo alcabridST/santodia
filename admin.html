@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Santo Dia — Área Admin (Pedidos, Logs & Backup)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline';">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #8b3a1e;
+      --primary-dark: #6e2a13;
+      --primary-light: #fbeee8;
+      --accent: #d97706;
+      --bg: #fdfbf7;
+      --card: #ffffff;
+      --text: #2d241e;
+      --muted: #786f66;
+      --border: #eadfd4;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --err: #b91c1c;
+      --err-bg: #fee2e2;
+      --info: #1d4ed8;
+      --info-bg: #dbeafe;
+      --radius: 14px;
+      --shadow: 0 4px 18px rgba(139, 58, 30, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .topbar {
+      background: #fffdfa;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .topbar-brand h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.45rem;
+      color: var(--primary);
+    }
+    .conn-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .conn-pill.cloud { background: var(--ok-bg); color: var(--ok); }
+    .conn-pill.local { background: var(--warn-bg); color: var(--warn); }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-dark); color: #fff; }
+    .btn-danger {
+      color: var(--err);
+      border-color: #fecaca;
+      background: #fff;
+    }
+    .btn-danger:hover { background: var(--err-bg); border-color: var(--err); color: var(--err); }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 8px; }
+
+    /* LOGIN */
+    .login-wrap {
+      max-width: 420px;
+      margin: 64px auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .login-wrap h2 {
+      font-family: 'Playfair Display', serif;
+      color: var(--primary);
+      font-size: 1.6rem;
+      margin-bottom: 6px;
+    }
+    .login-wrap p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--primary);
+    }
+    .alert {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert.err { background: var(--err-bg); color: var(--err); }
+    .alert.ok { background: var(--ok-bg); color: var(--ok); }
+    .alert.info { background: var(--info-bg); color: var(--info); }
+
+    /* MAIN DASHBOARD */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-bottom: 20px;
+      padding-bottom: 4px;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* KPI GRID */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 0.76rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .kpi-val { font-size: 1.55rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
+
+    /* TOOLBAR */
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .toolbar input, .toolbar select {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    .toolbar input { flex: 1; min-width: 200px; }
+
+    /* CARDS & TABLES */
+    .card-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: #faf5ef;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    .status-select {
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .status-Novo { background: var(--info-bg); color: var(--info); }
+    .status-Confirmado { background: var(--warn-bg); color: var(--warn); }
+    .status-EmProducao { background: #ede9fe; color: #6d28d9; }
+    .status-Entregue { background: var(--ok-bg); color: var(--ok); }
+    .status-Cancelado { background: var(--err-bg); color: var(--err); }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .menu-item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .menu-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .price-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .price-inputs label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 700;
+      display: block;
+      margin-bottom: 3px;
+    }
+    .price-inputs input {
+      width: 100%;
+      padding: 7px 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    .backup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .backup-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .backup-card h3 {
+      font-family: 'Playfair Display', serif;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .backup-card p {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* MODAL MANUAL ORDER */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .modal-head h3 {
+      font-family: 'Playfair Display', serif;
+      color: var(--primary);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    .empty {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <h1>Santo Dia • Admin</h1>
+      <span id="connPill" class="conn-pill local">Modo Local</span>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn" href="index.html">← Voltar ao Cardápio</a>
+      <button class="btn" id="btnRefresh" style="display:none;" onclick="loadAllData()">↻ Atualizar</button>
+      <button class="btn btn-danger" id="btnLogout" style="display:none;" onclick="logout()">Sair</button>
+    </div>
+  </header>
+
+  <!-- LOGIN VIEW -->
+  <section id="loginView" class="login-wrap">
+    <h2>Área Administrativa</h2>
+    <p>Acesse o histórico completo de pedidos, logs de alterações, preços do cardápio e backups.</p>
+
+    <div id="loginAlert" class="alert"></div>
+
+    <div class="field">
+      <label for="pinInput">PIN de Administrador</label>
+      <input type="password" id="pinInput" placeholder="Digite seu PIN (padrão inicial: santodia2026)" onkeydown="if(event.key==='Enter') login()">
+    </div>
+
+    <div class="field">
+      <label for="urlLoginInput">URL do Google Apps Script (opcional agora)</label>
+      <input type="url" id="urlLoginInput" placeholder="https://script.google.com/macros/s/.../exec">
+    </div>
+
+    <button class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;" onclick="login()">Entrar no Painel</button>
+  </section>
+
+  <!-- DASHBOARD VIEW -->
+  <main id="dashView" class="container" style="display:none;">
+    <div id="dashAlert" class="alert"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('orders', this)">📦 Pedidos & Histórico</button>
+      <button class="tab-btn" onclick="switchTab('menu', this)">🥧 Cardápio & Preços</button>
+      <button class="tab-btn" onclick="switchTab('logs', this)">📜 Log de Alterações</button>
+      <button class="tab-btn" onclick="switchTab('backup', this)">💾 Backup & Configurações</button>
+    </div>
+
+    <!-- TAB 1: PEDIDOS -->
+    <section id="tab-orders" class="panel active">
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-label">Total de Pedidos</div><div class="kpi-val" id="kpiTotal">0</div></div>
+        <div class="kpi"><div class="kpi-label">Faturamento Ativo</div><div class="kpi-val" id="kpiRev">R$ 0,00</div></div>
+        <div class="kpi"><div class="kpi-label">Novos / Pendentes</div><div class="kpi-val" id="kpiPending">0</div></div>
+        <div class="kpi"><div class="kpi-label">Ticket Médio</div><div class="kpi-val" id="kpiAvg">R$ 0,00</div></div>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" id="orderSearch" placeholder="Buscar por ID, cliente, telefone ou sabor..." oninput="renderOrders()">
+        <select id="statusFilter" onchange="renderOrders()">
+          <option value="all">Todos os status</option>
+          <option value="Novo">Novo</option>
+          <option value="Confirmado">Confirmado</option>
+          <option value="Em Produção">Em Produção</option>
+          <option value="Entregue">Entregue</option>
+          <option value="Cancelado">Cancelado</option>
+        </select>
+        <button class="btn btn-primary" onclick="openManualModal()">+ Novo Pedido Manual</button>
+      </div>
+
+      <div class="card-box">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pedido / Criado</th>
+                <th>Cliente</th>
+                <th>Entrega / Data</th>
+                <th>Itens</th>
+                <th>Total / Pgto</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CARDÁPIO -->
+    <section id="tab-menu" class="panel">
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">
+        Pause sabores temporariamente ou atualize preços. Quando conectado ao Google Sheets, as alterações refletem automaticamente no cardápio público e ficam gravadas no Log de Alterações.
+      </p>
+      <div class="menu-grid" id="menuGrid"></div>
+    </section>
+
+    <!-- TAB 3: LOGS -->
+    <section id="tab-logs" class="panel">
+      <div class="toolbar">
+        <input type="text" id="logSearch" placeholder="Filtrar log por ação, pedido, produto ou detalhe..." oninput="renderLogs()">
+      </div>
+      <div class="card-box">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data / Hora</th>
+                <th>Ator</th>
+                <th>Ação</th>
+                <th>Entidade</th>
+                <th>Detalhes</th>
+              </tr>
+            </thead>
+            <tbody id="logsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BACKUP & CONFIG -->
+    <section id="tab-backup" class="panel">
+      <div class="backup-grid">
+        <div class="backup-card">
+          <h3>Exportar Backup Completo</h3>
+          <p>Baixe uma cópia completa (pedidos, histórico de alterações e ajustes do cardápio) em JSON ou planilha CSV para Excel.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="downloadJsonBackup()">⬇ Baixar JSON Completo</button>
+            <button class="btn" onclick="downloadCsvOrders()">📊 Exportar Pedidos (CSV)</button>
+          </div>
+        </div>
+
+        <div class="backup-card">
+          <h3>Importar / Restaurar Backup (JSON)</h3>
+          <p>Restaure um arquivo <code>santodia-backup-*.json</code> salvo anteriormente no modo local para consulta e recuperação.</p>
+          <input type="file" id="restoreFileInput" accept=".json" style="margin-bottom:10px; font-size:0.82rem;">
+          <br>
+          <button class="btn" onclick="importJsonBackup()">⬆ Carregar Backup JSON</button>
+        </div>
+
+        <div class="backup-card">
+          <h3>Conexão Google Sheets (Apps Script)</h3>
+          <p>Cole a URL publicada do seu <code>Code.gs</code> (termina em <code>/exec</code>) para sincronizar pedidos de todos os celulares na nuvem.</p>
+          <div class="field">
+            <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/.../exec">
+          </div>
+          <button class="btn btn-primary" onclick="saveScriptUrl()">Salvar e Testar Conexão</button>
+        </div>
+
+        <div class="backup-card">
+          <h3>Segurança • Alterar PIN Admin</h3>
+          <p>Troque o PIN padrão (<code>santodia2026</code>) por uma senha própria. A alteração é gravada no Log de Auditoria.</p>
+          <div class="field">
+            <input type="password" id="newPinInput" placeholder="Novo PIN (mín. 4 caracteres)">
+          </div>
+          <button class="btn btn-primary" onclick="changeAdminPin()">Atualizar PIN</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL NOVO PEDIDO MANUAL -->
+  <div id="manualModal" class="modal-bg">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Registrar Pedido Manual</h3>
+        <button class="btn btn-sm" onclick="closeManualModal()">✕</button>
+      </div>
+      <div class="field"><label>Cliente *</label><input id="mName" type="text" placeholder="Nome do cliente"></div>
+      <div class="grid-2">
+        <div class="field"><label>WhatsApp / Telefone *</label><input id="mPhone" type="tel" placeholder="(14) 99999-9999"></div>
+        <div class="field">
+          <label>Tipo</label>
+          <select id="mDelivery"><option value="Retirada">Retirada</option><option value="Entrega">Entrega</option></select>
+        </div>
+      </div>
+      <div class="field"><label>Endereço (se entrega)</label><input id="mAddress" type="text" placeholder="Rua, número, bairro"></div>
+      <div class="grid-2">
+        <div class="field"><label>Data da Encomenda *</label><input id="mDate" type="date"></div>
+        <div class="field"><label>Horário</label><input id="mTime" type="time"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Pagamento</label>
+          <select id="mPayment"><option value="PIX">PIX</option><option value="Cartão na Entrega">Cartão</option><option value="Dinheiro">Dinheiro</option></select>
+        </div>
+        <div class="field"><label>Valor Total (R$) *</label><input id="mTotal" type="number" step="0.01" placeholder="60.00"></div>
+      </div>
+      <div class="field"><label>Itens do Pedido *</label><textarea id="mItems" rows="2" placeholder="Ex: 1x Torta de Maçã (Grande), 1x Torta de Costela (Média)"></textarea></div>
+      <div class="field"><label>Observações</label><textarea id="mNotes" rows="2" placeholder="Anotações internas ou do cliente"></textarea></div>
+      <button class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;" onclick="saveManualOrder()">Salvar Pedido no Histórico</button>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const BASE_PRODUCTS = [
+      { id: "doce-maca", name: "Torta de Maçã", category: "Doce", prices: { Peq: 15, Med: 30, Gde: 60 } },
+      { id: "doce-limao", name: "Torta de Limão", category: "Doce", prices: { Peq: 14, Med: 28, Gde: 55 } },
+      { id: "doce-maracuja", name: "Torta de Maracujá", category: "Doce", prices: { Peq: 14, Med: 28, Gde: 55 } },
+      { id: "doce-frutverm", name: "Torta de Frutas Vermelhas", category: "Doce", prices: { Peq: 17, Med: 35, Gde: 65 } },
+      { id: "doce-pistache", name: "Torta de Pistache", category: "Doce", prices: { Peq: null, Med: 40, Gde: 70 } },
+      { id: "salgada-costela", name: "Torta de Costela", category: "Salgada", prices: { Peq: null, Med: 40, Gde: 70 } },
+      { id: "salgada-frango", name: "Torta de Frango com Requeijão", category: "Salgada", prices: { Peq: 14, Med: 28, Gde: 55 } },
+      { id: "salgada-alho-poro", name: "Torta de Alho Poró", category: "Salgada", prices: { Peq: 15, Med: 30, Gde: 60 } },
+      { id: "salgada-brocolis", name: "Torta de Brócolis com Bacon", category: "Salgada", prices: { Peq: 14, Med: 28, Gde: 55 } },
+      { id: "salgada-calabresa", name: "Torta de Calabresa Especial", category: "Salgada", prices: { Peq: null, Med: 45, Gde: 75 } }
+    ];
+
+    let state = {
+      pin: "",
+      scriptUrl: "",
+      orders: [],
+      logs: [],
+      overrides: {}
+    };
+
+    function getConfiguredUrl() {
+      const cfg = window.SANTO_DIA_CONFIG || {};
+      return (localStorage.getItem("santodia_apps_script_url") || cfg.APPS_SCRIPT_URL || "").trim();
+    }
+
+    function showAlert(elId, msg, type = "info") {
+      const el = document.getElementById(elId);
+      el.className = `alert show ${type}`;
+      el.textContent = msg;
+      if (type === "ok") setTimeout(() => el.classList.remove("show"), 4500);
+    }
+
+    function updateConnBadge() {
+      const pill = document.getElementById("connPill");
+      if (state.scriptUrl) {
+        pill.className = "conn-pill cloud";
+        pill.textContent = "● Google Sheets Conectado";
+      } else {
+        pill.className = "conn-pill local";
+        pill.textContent = "● Modo Local (sem Sheets)";
+      }
+    }
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function fmtMoney(v) {
+      const n = Number(v) || 0;
+      return "R$ " + n.toFixed(2).replace(".", ",");
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return "-";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+    }
+
+    function addLocalLog(actor, action, entity, entityId, details) {
+      const logs = JSON.parse(localStorage.getItem("santodia_logs_local") || "[]");
+      logs.unshift({
+        Timestamp: new Date().toISOString(),
+        Ator: actor, Acao: action, Entidade: entity, EntidadeID: entityId, Detalhes: details
+      });
+      localStorage.setItem("santodia_logs_local", JSON.stringify(logs.slice(0, 500)));
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(state.scriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    async function login() {
+      const pin = document.getElementById("pinInput").value.trim();
+      const customUrl = document.getElementById("urlLoginInput").value.trim();
+      if (!pin) return showAlert("loginAlert", "Informe o PIN de administrador.", "err");
+
+      if (customUrl) {
+        localStorage.setItem("santodia_apps_script_url", customUrl);
+      }
+      state.scriptUrl = getConfiguredUrl();
+      state.pin = pin;
+      updateConnBadge();
+
+      if (state.scriptUrl) {
+        showAlert("loginAlert", "Conectando ao Google Sheets...", "info");
+        try {
+          const data = await apiPost({ action: "listAll", pin });
+          if (!data.ok) {
+            return showAlert("loginAlert", data.error || "Falha ao autenticar no Google Sheets.", "err");
+          }
+          applyCloudData(data);
+        } catch (err) {
+          return showAlert("loginAlert", "Não foi possível conectar à URL informada. Verifique se o Apps Script foi publicado como 'Qualquer pessoa'.", "err");
+        }
+      } else {
+        const localPin = localStorage.getItem("santodia_local_pin") || "santodia2026";
+        if (pin !== localPin) {
+          return showAlert("loginAlert", "PIN incorreto no Modo Local (padrão inicial: santodia2026).", "err");
+        }
+        loadLocalData();
+      }
+
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("dashView").style.display = "block";
+      document.getElementById("btnRefresh").style.display = "inline-flex";
+      document.getElementById("btnLogout").style.display = "inline-flex";
+      document.getElementById("cfgScriptUrl").value = state.scriptUrl;
+      renderAll();
+    }
+
+    function logout() {
+      state.pin = "";
+      document.getElementById("dashView").style.display = "none";
+      document.getElementById("loginView").style.display = "block";
+      document.getElementById("btnRefresh").style.display = "none";
+      document.getElementById("btnLogout").style.display = "none";
+      document.getElementById("pinInput").value = "";
+    }
+
+    function normalizeOrder(o) {
+      return {
+        ID: o.ID || o.id || "",
+        CriadoEm: o.CriadoEm || o.createdAt || "",
+        Status: o.Status || o.status || "Novo",
+        Cliente: o.Cliente || o.clientName || "",
+        Telefone: o.Telefone || o.clientPhone || "",
+        TipoEntrega: o.TipoEntrega || o.deliveryType || "Retirada",
+        Endereco: o.Endereco || o.clientAddress || "",
+        DataEncomenda: o.DataEncomenda || o.orderDate || "",
+        Horario: o.Horario || o.orderTime || "",
+        Pagamento: o.Pagamento || o.paymentMethod || "",
+        ItensResumo: o.ItensResumo || (Array.isArray(o.items) ? o.items.map(i => `${i.qty}x ${i.name} (${i.size})`).join("; ") : ""),
+        Total: Number(o.Total != null ? o.Total : o.total) || 0,
+        Observacoes: o.Observacoes || o.notes || "",
+        Origem: o.Origem || o.origin || "Cardápio Web"
+      };
+    }
+
+    function applyCloudData(data) {
+      state.orders = (data.orders || []).map(normalizeOrder);
+      state.logs = data.logs || [];
+      state.overrides = data.overrides || {};
+    }
+
+    function loadLocalData() {
+      const localOrders = JSON.parse(localStorage.getItem("santodia_orders_local") || "[]");
+      state.orders = localOrders.map(normalizeOrder);
+      state.logs = JSON.parse(localStorage.getItem("santodia_logs_local") || "[]");
+      state.overrides = JSON.parse(localStorage.getItem("santodia_overrides_local") || "{}");
+    }
+
+    async function loadAllData() {
+      if (state.scriptUrl) {
+        try {
+          const data = await apiPost({ action: "listAll", pin: state.pin });
+          if (data.ok) {
+            applyCloudData(data);
+            showAlert("dashAlert", "Dados sincronizados com o Google Sheets.", "ok");
+          } else {
+            showAlert("dashAlert", data.error || "Erro ao sincronizar.", "err");
+          }
+        } catch (e) {
+          showAlert("dashAlert", "Erro de rede ao consultar o Google Sheets.", "err");
+        }
+      } else {
+        loadLocalData();
+        showAlert("dashAlert", "Dados locais atualizados.", "ok");
+      }
+      renderAll();
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + name).classList.add("active");
+    }
+
+    function renderAll() {
+      renderOrders();
+      renderMenu();
+      renderLogs();
+    }
+
+    function statusClass(st) {
+      return "status-" + String(st || "Novo").replace(/\s+/g, "").replace("ç", "c").replace("ã", "a");
+    }
+
+    function renderOrders() {
+      const q = (document.getElementById("orderSearch").value || "").toLowerCase();
+      const stFilter = document.getElementById("statusFilter").value;
+
+      const activeOrders = state.orders.filter(o => o.Status !== "Cancelado");
+      const totalRev = activeOrders.reduce((s, o) => s + (Number(o.Total) || 0), 0);
+      const pending = state.orders.filter(o => o.Status === "Novo" || o.Status === "Confirmado").length;
+      const avg = activeOrders.length ? totalRev / activeOrders.length : 0;
+
+      document.getElementById("kpiTotal").textContent = state.orders.length;
+      document.getElementById("kpiRev").textContent = fmtMoney(totalRev);
+      document.getElementById("kpiPending").textContent = pending;
+      document.getElementById("kpiAvg").textContent = fmtMoney(avg);
+
+      const list = state.orders.filter(o => {
+        if (stFilter !== "all" && o.Status !== stFilter) return false;
+        if (!q) return true;
+        return [o.ID, o.Cliente, o.Telefone, o.ItensResumo, o.Observacoes].join(" ").toLowerCase().includes(q);
+      });
+
+      const tbody = document.getElementById("ordersTbody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty">Nenhum pedido encontrado.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(o => {
+        const cleanPhone = String(o.Telefone || "").replace(/\D/g, "");
+        const waHref = cleanPhone ? `https://wa.me/${cleanPhone.startsWith("55") ? cleanPhone : "55" + cleanPhone}` : "";
+        return `
+          <tr>
+            <td><strong>${esc(o.ID)}</strong><br><span style="color:var(--muted);font-size:0.76rem;">${esc(fmtDate(o.CriadoEm))}</span><br><span class="badge">${esc(o.Origem)}</span></td>
+            <td>
+              <strong>${esc(o.Cliente)}</strong><br>
+              ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener" style="color:#15803d;font-weight:600;text-decoration:none;">${esc(o.Telefone)}</a>` : esc(o.Telefone)}
+            </td>
+            <td>
+              <strong>${esc(o.TipoEntrega)}</strong><br>
+              ${esc(o.DataEncomenda)}${o.Horario ? " às " + esc(o.Horario) : ""}<br>
+              ${o.Endereco ? `<span style="color:var(--muted);font-size:0.76rem;">${esc(o.Endereco)}</span>` : ""}
+            </td>
+            <td>
+              ${esc(o.ItensResumo)}
+              ${o.Observacoes ? `<div style="margin-top:4px;font-size:0.76rem;color:var(--warn);">Obs: ${esc(o.Observacoes)}</div>` : ""}
+            </td>
+            <td style="white-space:nowrap;"><strong>${fmtMoney(o.Total)}</strong><br><span style="color:var(--muted);font-size:0.76rem;">${esc(o.Pagamento)}</span></td>
+            <td>
+              <select class="status-select ${statusClass(o.Status)}" onchange="updateStatus('${esc(o.ID)}', this.value)">
+                ${["Novo","Confirmado","Em Produção","Entregue","Cancelado"].map(s => `<option value="${s}" ${o.Status===s?"selected":""}>${s}</option>`).join("")}
+              </select>
+            </td>
+            <td>
+              <button class="btn btn-sm btn-danger" onclick="deleteOrder('${esc(o.ID)}')">Excluir</button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    async function updateStatus(id, newStatus) {
+      if (state.scriptUrl) {
+        const res = await apiPost({ action: "updateOrderStatus", pin: state.pin, id, status: newStatus });
+        if (!res.ok) return showAlert("dashAlert", res.error || "Erro ao atualizar status.", "err");
+        await loadAllData();
+      } else {
+        const list = JSON.parse(localStorage.getItem("santodia_orders_local") || "[]");
+        const found = list.find(x => (x.ID || x.id) === id);
+        if (found) {
+          const old = found.status || found.Status || "Novo";
+          found.status = newStatus; found.Status = newStatus;
+          localStorage.setItem("santodia_orders_local", JSON.stringify(list));
+          addLocalLog("Admin", "STATUS_ALTERADO", "Pedido", id, `Status: ${old} -> ${newStatus}`);
+        }
+        loadLocalData();
+        renderAll();
+      }
+      showAlert("dashAlert", `Status do pedido ${id} atualizado para "${newStatus}".`, "ok");
+    }
+
+    async function deleteOrder(id) {
+      if (!confirm(`Deseja realmente excluir o pedido ${id}? A exclusão ficará registrada no Log de Alterações.`)) return;
+      if (state.scriptUrl) {
+        const res = await apiPost({ action: "deleteOrder", pin: state.pin, id });
+        if (!res.ok) return showAlert("dashAlert", res.error || "Erro ao excluir.", "err");
+        await loadAllData();
+      } else {
+        let list = JSON.parse(localStorage.getItem("santodia_orders_local") || "[]");
+        list = list.filter(x => (x.ID || x.id) !== id);
+        localStorage.setItem("santodia_orders_local", JSON.stringify(list));
+        addLocalLog("Admin", "PEDIDO_EXCLUIDO", "Pedido", id, "Pedido removido no modo local");
+        loadLocalData();
+        renderAll();
+      }
+      showAlert("dashAlert", `Pedido ${id} excluído.`, "ok");
+    }
+
+    function renderMenu() {
+      const grid = document.getElementById("menuGrid");
+      grid.innerHTML = BASE_PRODUCTS.map(p => {
+        const ov = state.overrides[p.id] || {};
+        const ativo = ov.ativo !== false;
+        const pPeq = ov.Peq !== undefined ? ov.Peq : p.prices.Peq;
+        const pMed = ov.Med !== undefined ? ov.Med : p.prices.Med;
+        const pGde = ov.Gde !== undefined ? ov.Gde : p.prices.Gde;
+        return `
+          <div class="menu-item-card">
+            <div class="menu-item-top">
+              <div>
+                <strong>${esc(p.name)}</strong><br>
+                <span class="badge">${esc(p.category)}</span>
+              </div>
+              <label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:700;cursor:pointer;">
+                <input type="checkbox" id="ativo-${p.id}" ${ativo ? "checked" : ""}> Disponível
+              </label>
+            </div>
+            <div class="price-inputs">
+              <div><label>Pequena</label><input type="number" step="0.50" id="peq-${p.id}" value="${pPeq ?? ""}" placeholder="-"></div>
+              <div><label>Média</label><input type="number" step="0.50" id="med-${p.id}" value="${pMed ?? ""}" placeholder="-"></div>
+              <div><label>Grande</label><input type="number" step="0.50" id="gde-${p.id}" value="${pGde ?? ""}" placeholder="-"></div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="saveMenuItem('${p.id}')">Salvar Alteração</button>
+          </div>`;
+      }).join("");
+    }
+
+    async function saveMenuItem(prodId) {
+      const ativo = document.getElementById("ativo-" + prodId).checked;
+      const parseVal = id => {
+        const v = document.getElementById(id).value.trim();
+        return v === "" ? null : Number(v);
+      };
+      const item = { id: prodId, ativo, Peq: parseVal("peq-" + prodId), Med: parseVal("med-" + prodId), Gde: parseVal("gde-" + prodId) };
+
+      if (state.scriptUrl) {
+        const res = await apiPost({ action: "updateMenu", pin: state.pin, item });
+        if (!res.ok) return showAlert("dashAlert", res.error || "Erro ao salvar cardápio.", "err");
+        await loadAllData();
+      } else {
+        const ovs = JSON.parse(localStorage.getItem("santodia_overrides_local") || "{}");
+        ovs[prodId] = item;
+        localStorage.setItem("santodia_overrides_local", JSON.stringify(ovs));
+        addLocalLog("Admin", "CARDAPIO_ALTERADO", "Produto", prodId, JSON.stringify(item));
+        loadLocalData();
+        renderAll();
+      }
+      showAlert("dashAlert", `Alteração de "${prodId}" salva e registrada no log!`, "ok");
+    }
+
+    function renderLogs() {
+      const q = (document.getElementById("logSearch").value || "").toLowerCase();
+      const list = state.logs.filter(l => !q || Object.values(l).join(" ").toLowerCase().includes(q));
+      const tbody = document.getElementById("logsTbody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty">Nenhum registro de alteração ainda.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(l => `
+        <tr>
+          <td style="white-space:nowrap;">${esc(fmtDate(l.Timestamp))}</td>
+          <td><strong>${esc(l.Ator)}</strong></td>
+          <td><span class="badge">${esc(l.Acao)}</span></td>
+          <td>${esc(l.Entidade)} ${l.EntidadeID ? `<code>${esc(l.EntidadeID)}</code>` : ""}</td>
+          <td>${esc(l.Detalhes)}</td>
+        </tr>`).join("");
+    }
+
+    function openManualModal() {
+      document.getElementById("mDate").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("manualModal").classList.add("open");
+    }
+    function closeManualModal() {
+      document.getElementById("manualModal").classList.remove("open");
+    }
+
+    async function saveManualOrder() {
+      const clientName = document.getElementById("mName").value.trim();
+      const clientPhone = document.getElementById("mPhone").value.trim();
+      const orderDate = document.getElementById("mDate").value;
+      const total = Number(document.getElementById("mTotal").value);
+      const itemsText = document.getElementById("mItems").value.trim();
+      if (!clientName || !clientPhone || !orderDate || !itemsText || isNaN(total)) {
+        return alert("Preencha Cliente, Telefone, Data, Valor Total e Itens.");
+      }
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const order = {
+        id: `SD-${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}-${rand}`,
+        createdAt: now.toISOString(),
+        status: "Confirmado",
+        clientName, clientPhone,
+        deliveryType: document.getElementById("mDelivery").value,
+        clientAddress: document.getElementById("mAddress").value.trim(),
+        orderDate,
+        orderTime: document.getElementById("mTime").value,
+        paymentMethod: document.getElementById("mPayment").value,
+        items: [{ name: itemsText, size: "Manual", qty: 1, price: total }],
+        ItensResumo: itemsText,
+        total,
+        notes: document.getElementById("mNotes").value.trim(),
+        origin: "Admin Manual"
+      };
+
+      if (state.scriptUrl) {
+        const res = await apiPost({ action: "createOrder", order });
+        if (!res.ok) return alert(res.error || "Erro ao registrar pedido.");
+        await loadAllData();
+      } else {
+        const list = JSON.parse(localStorage.getItem("santodia_orders_local") || "[]");
+        list.unshift(order);
+        localStorage.setItem("santodia_orders_local", JSON.stringify(list));
+        addLocalLog("Admin", "PEDIDO_CRIADO", "Pedido", order.id, `Manual: ${clientName} (${fmtMoney(total)})`);
+        loadLocalData();
+        renderAll();
+      }
+      closeManualModal();
+      showAlert("dashAlert", `Pedido manual ${order.id} registrado com sucesso!`, "ok");
+    }
+
+    async function downloadJsonBackup() {
+      let payload;
+      if (state.scriptUrl) {
+        const res = await apiPost({ action: "exportBackup", pin: state.pin });
+        if (!res.ok) return showAlert("dashAlert", res.error || "Erro ao gerar backup.", "err");
+        payload = res.backup;
+        await loadAllData();
+      } else {
+        payload = {
+          exportedAt: new Date().toISOString(),
+          version: "1.0",
+          orders: state.orders,
+          logs: state.logs,
+          menuOverrides: state.overrides
+        };
+        addLocalLog("Admin", "BACKUP_EXPORTADO", "Sistema", "BACKUP", `Exportados ${state.orders.length} pedidos (local).`);
+        loadLocalData();
+        renderLogs();
+      }
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `santodia-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showAlert("dashAlert", "Backup JSON baixado com sucesso!", "ok");
+    }
+
+    function downloadCsvOrders() {
+      const headers = ["ID","CriadoEm","Status","Cliente","Telefone","TipoEntrega","Endereco","DataEncomenda","Horario","Pagamento","ItensResumo","Total","Observacoes","Origem"];
+      const csvEsc = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+      const rows = [headers.join(";")].concat(
+        state.orders.map(o => headers.map(h => csvEsc(o[h])).join(";"))
+      );
+      const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `santodia-pedidos-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      showAlert("dashAlert", "Planilha CSV de pedidos exportada!", "ok");
+    }
+
+    function importJsonBackup() {
+      const file = document.getElementById("restoreFileInput").files[0];
+      if (!file) return alert("Selecione um arquivo .json de backup primeiro.");
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!Array.isArray(data.orders)) throw new Error("Formato de backup inválido.");
+          localStorage.setItem("santodia_orders_local", JSON.stringify(data.orders));
+          if (Array.isArray(data.logs)) localStorage.setItem("santodia_logs_local", JSON.stringify(data.logs));
+          if (data.menuOverrides) localStorage.setItem("santodia_overrides_local", JSON.stringify(data.menuOverrides));
+          addLocalLog("Admin", "BACKUP_IMPORTADO", "Sistema", "RESTORE", `Importados ${data.orders.length} pedidos de ${file.name}`);
+          if (!state.scriptUrl) { loadLocalData(); renderAll(); }
+          showAlert("dashAlert", `Backup carregado (${data.orders.length} pedidos).`, "ok");
+        } catch (err) {
+          showAlert("dashAlert", "Erro ao ler backup: " + err.message, "err");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function saveScriptUrl() {
+      const url = document.getElementById("cfgScriptUrl").value.trim();
+      localStorage.setItem("santodia_apps_script_url", url);
+      state.scriptUrl = url;
+      updateConnBadge();
+      if (url) {
+        await loadAllData();
+      } else {
+        loadLocalData();
+        renderAll();
+        showAlert("dashAlert", "URL removida — alternado para Modo Local.", "info");
+      }
+    }
+
+    async function changeAdminPin() {
+      const newPin = document.getElementById("newPinInput").value.trim();
+      if (newPin.length < 4) return showAlert("dashAlert", "O novo PIN precisa ter pelo menos 4 caracteres.", "err");
+      if (state.scriptUrl) {
+        const res = await apiPost({ action: "changePin", pin: state.pin, newPin });
+        if (!res.ok) return showAlert("dashAlert", res.error || "Erro ao alterar PIN.", "err");
+        state.pin = newPin;
+        await loadAllData();
+      } else {
+        localStorage.setItem("santodia_local_pin", newPin);
+        state.pin = newPin;
+        addLocalLog("Admin", "PIN_ALTERADO", "Seguranca", "ADMIN_PIN", "PIN local atualizado.");
+        loadLocalData();
+        renderLogs();
+      }
+      document.getElementById("newPinInput").value = "";
+      showAlert("dashAlert", "PIN de administrador atualizado com sucesso!", "ok");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      state.scriptUrl = getConfiguredUrl();
+      document.getElementById("urlLoginInput").value = state.scriptUrl;
+      updateConnBadge();
+    });
+  </script>
+</body>
+</html>
