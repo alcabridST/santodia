@@ -385,6 +385,30 @@
       color: var(--muted);
       font-size: 0.9rem;
     }
+
+    /* PRECIFICACAO TAB */
+    .prec-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.85fr); gap: 18px; align-items: start; }
+    @media (max-width: 900px) { .prec-grid { grid-template-columns: 1fr; } }
+    .prec-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 14px; }
+    .prec-card h3 { font-family: 'Playfair Display', serif; color: var(--primary); font-size: 1.15rem; margin-bottom: 12px; }
+    .prec-ing-head, .prec-ing-row { display: grid; grid-template-columns: minmax(120px, 1.5fr) 0.7fr 0.75fr 0.65fr 28px; gap: 8px; align-items: center; }
+    .prec-ing-head { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+    .prec-ing-row { margin-bottom: 7px; }
+    .prec-ing-row input { width: 100%; padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.84rem; }
+    .prec-ing-cost { font-size: 0.84rem; font-weight: 700; text-align: right; white-space: nowrap; }
+    .prec-result { background: var(--primary); color: #fffaf2; border-radius: var(--radius); padding: 20px; position: sticky; top: 76px; box-shadow: var(--shadow); }
+    .prec-result h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; margin-bottom: 4px; color: #fff; }
+    .prec-big-price { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 700; line-height: 1.1; margin: 12px 0 4px; }
+    .prec-break { background: rgba(255,255,255,0.1); border-radius: 10px; padding: 4px 12px; margin: 14px 0; font-size: 0.82rem; }
+    .prec-break-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.14); }
+    .prec-break-row:last-child { border-bottom: none; }
+    .prec-margin { background: #f0d5aa; color: #512717; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 14px; }
+    .prec-pub-box { background: rgba(255,255,255,0.12); border-radius: 10px; padding: 12px; margin-top: 12px; }
+    .prec-pub-box label { display: block; font-size: 0.72rem; text-transform: uppercase; font-weight: 700; color: #fde6b8; margin-bottom: 4px; }
+    .prec-pub-box input, .prec-pub-box select { width: 100%; padding: 8px; border-radius: 8px; border: 0; font-size: 0.85rem; margin-bottom: 8px; }
+    .prec-flavors { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-height: 145px; overflow-y: auto; background: rgba(0,0,0,0.18); padding: 8px; border-radius: 8px; margin-bottom: 10px; font-size: 0.78rem; }
+    .prec-flavors label { display: flex; align-items: center; gap: 6px; text-transform: none; color: #fff; font-weight: 500; margin: 0; cursor: pointer; }
+    .prec-flavors input { width: auto; margin: 0; }
   </style>
 </head>
 <body>
@@ -428,6 +452,7 @@
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('orders', this)">📦 Pedidos & Histórico</button>
       <button class="tab-btn" onclick="switchTab('menu', this)">🥧 Cardápio & Preços</button>
+      <button class="tab-btn" onclick="switchTab('pricing', this)">🧮 Precificação</button>
       <button class="tab-btn" onclick="switchTab('logs', this)">📜 Log de Alterações</button>
       <button class="tab-btn" onclick="switchTab('backup', this)">💾 Backup & Configurações</button>
     </div>
@@ -480,6 +505,95 @@
         Pause sabores temporariamente ou atualize preços. Quando conectado ao Google Sheets, as alterações refletem automaticamente no cardápio público e ficam gravadas no Log de Alterações.
       </p>
       <div class="menu-grid" id="menuGrid"></div>
+    </section>
+
+    <!-- TAB 2.5: PRECIFICAÇÃO -->
+    <section id="tab-pricing" class="panel">
+      <div class="toolbar">
+        <select id="precRecipeSelect" onchange="precSelectRecipe(this.value)" style="min-width:240px;"></select>
+        <button class="btn" onclick="precNewRecipe()">+ Nova Ficha</button>
+        <button class="btn btn-primary" onclick="precSaveRecipe()">💾 Salvar Ficha</button>
+        <button class="btn btn-danger" onclick="precDeleteRecipe()">Excluir Ficha</button>
+      </div>
+
+      <div class="prec-grid">
+        <div>
+          <div class="prec-card">
+            <h3>1. Receita & Rendimento</h3>
+            <div class="grid-2">
+              <div class="field"><label>Nome da Torta</label><input id="pName" type="text" oninput="precCalc()"></div>
+              <div class="field"><label>Rendimento (tortas por receita)</label><input id="pYield" type="number" min="1" step="1" value="1" oninput="precCalc()"></div>
+            </div>
+          </div>
+
+          <div class="prec-card">
+            <h3>2. Ingredientes</h3>
+            <div class="prec-ing-head">
+              <span>Ingrediente</span><span>Qtd g/ml</span><span>R$ / kg / L</span><span style="text-align:right;">Custo</span><span></span>
+            </div>
+            <div id="pIngList"></div>
+            <button class="btn btn-sm" style="margin-top:6px;" onclick="precAddIng()">+ Adicionar Ingrediente</button>
+            <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:0.86rem;">
+              <span style="color:var(--muted);">Ingredientes por torta (c/ perdas):</span>
+              <strong id="pIngTotal">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="prec-card">
+            <h3>3. Custos, Taxas & Lucro</h3>
+            <div class="grid-2">
+              <div class="field"><label>Embalagem / decoração (R$ / torta)</label><input id="pPack" type="number" min="0" step="0.01" oninput="precCalc()"></div>
+              <div class="field"><label>Tempo de trabalho (R$ / torta)</label><input id="pLabor" type="number" min="0" step="0.01" oninput="precCalc()"></div>
+              <div class="field"><label>Custos fixos rateados (R$ / torta)</label><input id="pOverhead" type="number" min="0" step="0.01" oninput="precCalc()"></div>
+              <div class="field"><label>Perdas de ingredientes (%)</label><input id="pLoss" type="number" min="0" max="80" step="0.5" oninput="precCalc()"></div>
+              <div class="field"><label>Taxas sobre venda (%)</label><input id="pFees" type="number" min="0" max="90" step="0.1" oninput="precCalc()"></div>
+              <div class="field"><label>Lucro desejado (%)</label><input id="pProfit" type="number" min="0" max="90" step="0.5" oninput="precCalc()"></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="prec-result">
+          <h3>Preço Sugerido</h3>
+          <div style="font-size:0.78rem;opacity:0.85;" id="pYieldBadge">1 torta por receita</div>
+          <div class="prec-big-price" id="pSuggested">R$ 0,00</div>
+          <div style="font-size:0.8rem;opacity:0.9;">Fatia (1/8): <strong id="pSlice">R$ 0,00</strong></div>
+
+          <div class="prec-break">
+            <div class="prec-break-row"><span>Ingredientes + perdas</span><strong id="pbIng">R$ 0,00</strong></div>
+            <div class="prec-break-row"><span>Embalagem + decoração</span><strong id="pbPack">R$ 0,00</strong></div>
+            <div class="prec-break-row"><span>Mão de obra</span><strong id="pbLabor">R$ 0,00</strong></div>
+            <div class="prec-break-row"><span>Custos fixos</span><strong id="pbOver">R$ 0,00</strong></div>
+            <div class="prec-break-row"><span>Taxas da venda</span><strong id="pbFees">R$ 0,00</strong></div>
+            <div class="prec-break-row"><span>Lucro estimado</span><strong id="pbProfit">R$ 0,00</strong></div>
+          </div>
+
+          <div class="prec-margin">
+            <span>Margem de contribuição</span>
+            <span id="pMargin">0%</span>
+          </div>
+
+          <div class="prec-pub-box">
+            <div style="font-weight:700;font-size:0.88rem;margin-bottom:8px;">🚀 Publicar no Cardápio Online</div>
+            <div class="grid-2">
+              <div>
+                <label for="pPubPrice">Preço Final (R$)</label>
+                <input id="pPubPrice" type="number" step="0.50" min="0">
+              </div>
+              <div>
+                <label for="pPubSize">Tamanho</label>
+                <select id="pPubSize">
+                  <option value="Peq">Pequena</option>
+                  <option value="Med">Média</option>
+                  <option value="Gde" selected>Grande</option>
+                </select>
+              </div>
+            </div>
+            <label>Sabores para atualizar</label>
+            <div class="prec-flavors" id="pPubFlavors"></div>
+            <button class="btn" style="width:100%;justify-content:center;background:#f0d5aa;color:#512717;border:0;font-weight:800;padding:10px;" onclick="precPublishToMenu()">Publicar Preço Agora</button>
+          </div>
+        </aside>
+      </div>
     </section>
 
     <!-- TAB 3: LOGS -->
@@ -1090,10 +1204,211 @@
       showAlert("dashAlert", "PIN de administrador atualizado com sucesso!", "ok");
     }
 
+
+    // === PRECIFICAÇÃO INTEGRADA NO ADMIN ===
+    const DEFAULT_RECIPES = [
+      { id: "r-limao-maracuja", name: "Torta de Limão / Maracujá", yield_count: 1, packaging_cost: 5, labor_cost: 18, fixed_overhead_cost: 8, loss_pct: 0, fees_pct: 0, target_profit_pct: 23, ingredients: [
+        { name: "Leite Condensado", quantity: 380, unit_price: 7 }, { name: "Creme de Leite", quantity: 200, unit_price: 4 },
+        { name: "Limão Tahiti", quantity: 400, unit_price: 9 }, { name: "Limão Siciliano", quantity: 90, unit_price: 10 },
+        { name: "Farinha Branca", quantity: 550, unit_price: 7 }, { name: "Margarina s/ Sal", quantity: 250, unit_price: 11 },
+        { name: "Açúcar Refinado", quantity: 150, unit_price: 4.5 }
+      ]},
+      { id: "r-frango", name: "Torta de Frango", yield_count: 5, packaging_cost: 2, labor_cost: 11, fixed_overhead_cost: 7, loss_pct: 0, fees_pct: 0, target_profit_pct: 10, ingredients: [
+        { name: "Frango Desfiado", quantity: 1000, unit_price: 17 }, { name: "Creme de Leite", quantity: 200, unit_price: 4.5 },
+        { name: "Requeijão", quantity: 200, unit_price: 8.5 }, { name: "Farinha Branca", quantity: 500, unit_price: 2.9 },
+        { name: "Margarina c/ Sal", quantity: 250, unit_price: 4.25 }, { name: "Legumes/Temperos", quantity: 150, unit_price: 24 }
+      ]},
+      { id: "r-alho-brocolis", name: "Torta de Alho-Poró / Brócolis", yield_count: 3, packaging_cost: 2, labor_cost: 11, fixed_overhead_cost: 7, loss_pct: 1, fees_pct: 0, target_profit_pct: 14, ingredients: [
+        { name: "Alho-Poró", quantity: 400, unit_price: 16 }, { name: "Bacon", quantity: 250, unit_price: 12 },
+        { name: "Farinha de Trigo", quantity: 450, unit_price: 2.75 }, { name: "Mussarela", quantity: 160, unit_price: 14 },
+        { name: "Parmesão", quantity: 80, unit_price: 24 }, { name: "Creme de Leite", quantity: 350, unit_price: 8 },
+        { name: "Temperos", quantity: 80, unit_price: 20 }
+      ]},
+      { id: "r-maca", name: "Torta de Maçã", yield_count: 1, packaging_cost: 6, labor_cost: 15, fixed_overhead_cost: 8, loss_pct: 0, fees_pct: 0, target_profit_pct: 23.5, ingredients: [
+        { name: "Maçã", quantity: 750, unit_price: 7.5 }, { name: "Laranja", quantity: 350, unit_price: 3.5 },
+        { name: "Baunilha", quantity: 5, unit_price: 2 }, { name: "Leite Condensado", quantity: 400, unit_price: 8 },
+        { name: "Leite", quantity: 700, unit_price: 8 }, { name: "Farinha de Trigo", quantity: 500, unit_price: 2.95 },
+        { name: "Ovos", quantity: 3, unit_price: 5 }
+      ]}
+    ];
+
+    let precRecipes = [];
+    let precCurrentId = null;
+
+    function normStr(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+
+    function initPricing() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("santodia_prec_recipes") || "null");
+        precRecipes = Array.isArray(saved) && saved.length ? saved : JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+      } catch (_) {
+        precRecipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+      }
+      renderPrecSelector();
+      if (precRecipes.length) precSelectRecipe(precRecipes[0].id);
+    }
+
+    function renderPrecSelector() {
+      const sel = document.getElementById("precRecipeSelect");
+      if (!sel) return;
+      sel.innerHTML = precRecipes.map(r => `<option value="${esc(r.id)}" ${r.id === precCurrentId ? "selected" : ""}>${esc(r.name)}</option>`).join("");
+    }
+
+    function precSelectRecipe(id) {
+      const r = precRecipes.find(x => x.id === id);
+      if (!r) return;
+      precCurrentId = r.id;
+      renderPrecSelector();
+      document.getElementById("pName").value = r.name || "";
+      document.getElementById("pYield").value = r.yield_count ?? 1;
+      document.getElementById("pPack").value = r.packaging_cost ?? 0;
+      document.getElementById("pLabor").value = r.labor_cost ?? 0;
+      document.getElementById("pOverhead").value = r.fixed_overhead_cost ?? 0;
+      document.getElementById("pLoss").value = r.loss_pct ?? 0;
+      document.getElementById("pFees").value = r.fees_pct ?? 0;
+      document.getElementById("pProfit").value = r.target_profit_pct ?? 20;
+      const list = document.getElementById("pIngList");
+      list.innerHTML = "";
+      (r.ingredients || []).forEach(ing => precAddIng(ing.name, ing.quantity, ing.unit_price, true));
+      if (!r.ingredients || !r.ingredients.length) precAddIng("", "", "", true);
+      renderPrecFlavorChecks();
+      precCalc();
+    }
+
+    function precAddIng(name = "", qty = "", unit = "", silent = false) {
+      const div = document.createElement("div");
+      div.className = "prec-ing-row";
+      div.innerHTML = `
+        <input type="text" placeholder="Ingrediente" value="${esc(name)}" oninput="precCalc()">
+        <input type="number" min="0" step="0.01" placeholder="g/ml" value="${qty}" oninput="precCalc()">
+        <input type="number" min="0" step="0.01" placeholder="R$/kg" value="${unit}" oninput="precCalc()">
+        <div class="prec-ing-cost">R$ 0,00</div>
+        <button class="btn btn-sm btn-danger" style="padding:4px 7px;" onclick="this.parentElement.remove();precCalc()">×</button>`;
+      document.getElementById("pIngList").appendChild(div);
+      if (!silent) precCalc();
+    }
+
+    function renderPrecFlavorChecks() {
+      const box = document.getElementById("pPubFlavors");
+      if (!box) return;
+      const nameN = normStr(document.getElementById("pName").value);
+      box.innerHTML = BASE_PRODUCTS.map(p => {
+        const words = normStr(p.name).replace("torta de ", "").split(/\s+/).filter(w => w.length > 3);
+        const matched = words.some(w => nameN.includes(w));
+        return `<label><input type="checkbox" value="${p.id}" ${matched ? "checked" : ""}><span>${esc(p.name.replace("Torta de ", ""))}</span></label>`;
+      }).join("");
+    }
+
+    function precCalc() {
+      const y = Math.max(1, Number(document.getElementById("pYield").value) || 1);
+      let base = 0;
+      document.querySelectorAll("#pIngList .prec-ing-row").forEach(row => {
+        const ins = row.querySelectorAll("input");
+        const c = (Number(ins[1].value) || 0) * (Number(ins[2].value) || 0) / 1000;
+        row.querySelector(".prec-ing-cost").textContent = fmtMoney(c);
+        base += c;
+      });
+      const loss = (Number(document.getElementById("pLoss").value) || 0) / 100;
+      const ingPerPie = base * (1 + loss) / y;
+      const pack = Number(document.getElementById("pPack").value) || 0;
+      const labor = Number(document.getElementById("pLabor").value) || 0;
+      const over = Number(document.getElementById("pOverhead").value) || 0;
+      const fees = (Number(document.getElementById("pFees").value) || 0) / 100;
+      const prof = (Number(document.getElementById("pProfit").value) || 0) / 100;
+      const fixed = ingPerPie + pack + labor + over;
+      const denom = 1 - fees - prof;
+      const price = denom > 0 ? fixed / denom : 0;
+      const feeV = price * fees, profV = price * prof;
+      const margin = price > 0 ? (price - fixed - feeV) / price * 100 : 0;
+
+      document.getElementById("pIngTotal").textContent = fmtMoney(ingPerPie);
+      document.getElementById("pYieldBadge").textContent = `${y} ${y === 1 ? "torta" : "tortas"} por receita`;
+      document.getElementById("pSuggested").textContent = fmtMoney(price);
+      document.getElementById("pSlice").textContent = fmtMoney(price / 8);
+      document.getElementById("pbIng").textContent = fmtMoney(ingPerPie);
+      document.getElementById("pbPack").textContent = fmtMoney(pack);
+      document.getElementById("pbLabor").textContent = fmtMoney(labor);
+      document.getElementById("pbOver").textContent = fmtMoney(over);
+      document.getElementById("pbFees").textContent = fmtMoney(feeV);
+      document.getElementById("pbProfit").textContent = fmtMoney(profV);
+      document.getElementById("pMargin").textContent = `${margin.toFixed(1).replace(".", ",")}%`;
+      document.getElementById("pPubPrice").value = price > 0 ? price.toFixed(2) : "";
+    }
+
+    function precNewRecipe() {
+      const id = "r-" + Date.now();
+      precRecipes.push({ id, name: "Nova Torta", yield_count: 1, packaging_cost: 5, labor_cost: 15, fixed_overhead_cost: 8, loss_pct: 0, fees_pct: 0, target_profit_pct: 20, ingredients: [] });
+      precSelectRecipe(id);
+    }
+
+    function precSaveRecipe() {
+      const r = precRecipes.find(x => x.id === precCurrentId);
+      if (!r) return;
+      r.name = document.getElementById("pName").value.trim() || "Torta sem nome";
+      r.yield_count = Math.max(1, Number(document.getElementById("pYield").value) || 1);
+      r.packaging_cost = Number(document.getElementById("pPack").value) || 0;
+      r.labor_cost = Number(document.getElementById("pLabor").value) || 0;
+      r.fixed_overhead_cost = Number(document.getElementById("pOverhead").value) || 0;
+      r.loss_pct = Number(document.getElementById("pLoss").value) || 0;
+      r.fees_pct = Number(document.getElementById("pFees").value) || 0;
+      r.target_profit_pct = Number(document.getElementById("pProfit").value) || 0;
+      r.ingredients = [...document.querySelectorAll("#pIngList .prec-ing-row")].map(row => {
+        const ins = row.querySelectorAll("input");
+        return { name: ins[0].value.trim(), quantity: Number(ins[1].value) || 0, unit_price: Number(ins[2].value) || 0 };
+      }).filter(i => i.name || i.quantity);
+      localStorage.setItem("santodia_prec_recipes", JSON.stringify(precRecipes));
+      renderPrecSelector();
+      renderPrecFlavorChecks();
+      showAlert("dashAlert", `Ficha "${r.name}" salva com sucesso!`, "ok");
+    }
+
+    function precDeleteRecipe() {
+      if (precRecipes.length <= 1) return alert("Mantenha pelo menos uma ficha cadastrada.");
+      if (!confirm("Excluir esta ficha de precificação?")) return;
+      precRecipes = precRecipes.filter(x => x.id !== precCurrentId);
+      localStorage.setItem("santodia_prec_recipes", JSON.stringify(precRecipes));
+      precSelectRecipe(precRecipes[0].id);
+      showAlert("dashAlert", "Ficha excluída.", "ok");
+    }
+
+    async function precPublishToMenu() {
+      const price = Number(document.getElementById("pPubPrice").value);
+      const size = document.getElementById("pPubSize").value;
+      const ids = [...document.querySelectorAll("#pPubFlavors input:checked")].map(i => i.value);
+      if (!ids.length) return showAlert("dashAlert", "Marque pelo menos um sabor para publicar.", "err");
+      if (!Number.isFinite(price) || price <= 0) return showAlert("dashAlert", "Informe um preço válido.", "err");
+
+      showAlert("dashAlert", "Publicando preço no Cardápio Online...", "info");
+      for (const prodId of ids) {
+        const base = BASE_PRODUCTS.find(p => p.id === prodId);
+        const ov = state.overrides[prodId] || {};
+        const item = {
+          id: prodId,
+          ativo: ov.ativo !== false,
+          Peq: ov.Peq !== undefined ? ov.Peq : base.prices.Peq,
+          Med: ov.Med !== undefined ? ov.Med : base.prices.Med,
+          Gde: ov.Gde !== undefined ? ov.Gde : base.prices.Gde
+        };
+        item[size] = price;
+        if (state.scriptUrl) {
+          const res = await apiPost({ action: "updateMenu", pin: state.pin, item });
+          if (!res.ok) return showAlert("dashAlert", res.error || "Erro ao publicar " + base.name, "err");
+        } else {
+          const ovs = JSON.parse(localStorage.getItem("santodia_overrides_local") || "{}");
+          ovs[prodId] = item;
+          localStorage.setItem("santodia_overrides_local", JSON.stringify(ovs));
+          addLocalLog("Admin", "CARDAPIO_ALTERADO", "Produto", prodId, `Precificacao -> ${size}=${price}`);
+        }
+      }
+      await loadAllData();
+      showAlert("dashAlert", `✅ ${ids.length} sabor(es) atualizado(s) para ${fmtMoney(price)} (${size}) no Cardápio Online!`, "ok");
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
       state.scriptUrl = getConfiguredUrl();
       document.getElementById("urlLoginInput").value = state.scriptUrl;
       updateConnBadge();
+      initPricing();
     });
   </script>
 </body>
