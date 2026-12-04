@@ -53,12 +53,13 @@
     }
 
     .header-layout {
-      max-width: 1080px;
+      max-width: 840px;
       margin: 0 auto;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 24px;
+      justify-content: center;
+      gap: 38px;
+      padding: 0 24px;
     }
 
     .header-center {
@@ -1198,118 +1199,5 @@
       document.getElementById("modalTotalVal").innerText = `R$ ${total.toFixed(2).replace('.', ',')}`;
     }
 
-    function changeQty(index, delta) {
-      cart[index].qty += delta;
-      if (cart[index].qty <= 0) {
-        cart.splice(index, 1);
-      }
-      renderCartItems();
-      updateCartUI();
-    }
 
-    function toggleAddressField() {
-      const type = document.getElementById("deliveryType").value;
-      const addrGroup = document.getElementById("addressGroup");
-      addrGroup.style.display = type === "Entrega" ? "block" : "none";
-    }
-
-    function sanitizeInput(str) {
-      if (!str) return "";
-      return str.replace(/[<>]/g, "").trim();
-    }
-
-    function sendOrderToWhatsApp() {
-      const name = sanitizeInput(document.getElementById("clientName").value);
-      const phone = sanitizeInput(document.getElementById("clientPhone").value);
-      const deliveryType = document.getElementById("deliveryType").value;
-      const address = sanitizeInput(document.getElementById("clientAddress").value);
-      const orderDate = document.getElementById("orderDate").value;
-      const orderTime = document.getElementById("orderTime").value;
-      const paymentMethod = document.getElementById("paymentMethod").value;
-      const notes = sanitizeInput(document.getElementById("orderNotes").value);
-
-      if (!name) {
-        alert("Por favor, informe seu nome.");
-        document.getElementById("clientName").focus();
-        return;
-      }
-      if (!phone) {
-        alert("Por favor, informe seu telefone / WhatsApp de contato.");
-        document.getElementById("clientPhone").focus();
-        return;
-      }
-      if (deliveryType === "Entrega" && !address) {
-        alert("Por favor, informe o endereço completo para entrega.");
-        document.getElementById("clientAddress").focus();
-        return;
-      }
-      if (!orderDate) {
-        alert("Por favor, selecione a data desejada para a encomenda.");
-        document.getElementById("orderDate").focus();
-        return;
-      }
-
-      // Formatar data pt-BR
-      const [year, month, day] = orderDate.split("-");
-      const dateFormatted = `${day}/${month}/${year}`;
-
-      const sizeLabels = { Peq: "Pequena", Med: "Média", Gde: "Grande" };
-      let itemsText = "";
-      let total = 0;
-
-      cart.forEach(item => {
-        const itemTotal = item.price * item.qty;
-        total += itemTotal;
-        itemsText += `• ${item.qty}x ${item.name} (${sizeLabels[item.size]}) - R$ ${itemTotal.toFixed(2).replace('.', ',')}\n`;
-      });
-
-      let msg = `*NOVA ENCOMENDA - SANTO DIA TORTAS ARTESANAIS* 🥧\n`;
-      msg += `----------------------------------------\n`;
-      msg += `*Cliente:* ${name}\n`;
-      msg += `*Telefone:* ${phone}\n`;
-      msg += `*Tipo:* ${deliveryType}\n`;
-      if (deliveryType === "Entrega") {
-        msg += `*Endereço:* ${address}\n`;
-      }
-      msg += `*Data da Encomenda:* ${dateFormatted}${orderTime ? ' às ' + orderTime : ''}\n`;
-      msg += `*Pagamento:* ${paymentMethod}\n\n`;
-      msg += `*ITENS DO PEDIDO:*\n${itemsText}\n`;
-      msg += `*VALOR TOTAL:* R$ ${total.toFixed(2).replace('.', ',')}\n`;
-      msg += `----------------------------------------\n`;
-      if (notes) {
-        msg += `*Observações:* ${notes}\n`;
-      }
-      msg += `Olá Marta! Gostaria de confirmar essa encomenda com você! ✨`;
-
-      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
-      window.open(url, "_blank");
-    }
-
-    function setupFilters() {
-      const buttons = document.querySelectorAll(".filter-btn");
-      buttons.forEach(btn => {
-        btn.addEventListener("click", () => {
-          buttons.forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          const cat = btn.getAttribute("data-category");
-          const query = document.getElementById("searchInput").value;
-          renderProducts(cat, query);
-        });
-      });
-    }
-
-    function setupSearch() {
-      const input = document.getElementById("searchInput");
-      input.addEventListener("input", (e) => {
-        const query = e.target.value;
-        const activeBtn = document.querySelector(".filter-btn.active");
-        const cat = activeBtn ? activeBtn.getAttribute("data-category") : "all";
-        renderProducts(cat, query);
-      });
-    }
-
-    // Inicializar
-    document.addEventListener("DOMContentLoaded", init);
-  </script>
-</body>
-</html>
+[116 more lines in file. Use offset=1201 to continue.]
