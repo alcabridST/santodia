@@ -883,6 +883,7 @@
       state.pin = "";
       try {
         sessionStorage.removeItem("santodia_admin_session_pin");
+        sessionStorage.removeItem("santodia_admin_session_cache");
         localStorage.removeItem("santodia_admin_saved_session");
       } catch (_) {}
       document.getElementById("dashView").style.display = "none";
@@ -915,6 +916,11 @@
       state.orders = (data.orders || []).map(normalizeOrder);
       state.logs = data.logs || [];
       state.overrides = data.overrides || {};
+      try {
+        sessionStorage.setItem("santodia_admin_session_cache", JSON.stringify({
+          orders: state.orders, logs: state.logs, overrides: state.overrides
+        }));
+      } catch (_) {}
     }
 
     function loadLocalData() {
@@ -1649,13 +1655,27 @@
       updateConnBadge();
       initPricing();
 
-      // Auto-login apenas enquanto a aba estiver aberta (sobrevive ao F5, encerra ao fechar a aba)
+      // Auto-login instantâneo no F5 (zero tela de login piscando; encerra ao fechar a aba)
       try {
         localStorage.removeItem("santodia_admin_saved_session");
         const savedPin = sessionStorage.getItem("santodia_admin_session_pin") || "";
         if (savedPin) {
+          state.pin = savedPin;
           document.getElementById("pinInput").value = savedPin;
-          login();
+          const cached = sessionStorage.getItem("santodia_admin_session_cache");
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            state.orders = parsed.orders || [];
+            state.logs = parsed.logs || [];
+            state.overrides = parsed.overrides || {};
+          }
+          document.getElementById("loginView").style.display = "none";
+          document.getElementById("dashView").style.display = "block";
+          document.getElementById("btnRefresh").style.display = "inline-flex";
+          document.getElementById("btnLogout").style.display = "inline-flex";
+          document.getElementById("cfgScriptUrl").value = state.scriptUrl;
+          renderAll();
+          loadAllData();
         }
       } catch (_) {}
     });
