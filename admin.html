@@ -7,9 +7,6 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline';">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="robots" content="noindex, nofollow">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --primary: #8b3a1e;
@@ -34,7 +31,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-family: 'Segoe UI', Calibri, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
@@ -59,7 +56,7 @@
       gap: 12px;
     }
     .topbar-brand h1 {
-      font-family: 'Playfair Display', serif;
+      font-family: 'Segoe UI', Calibri, Arial, sans-serif;
       font-size: 1.45rem;
       color: var(--primary);
     }
@@ -121,7 +118,7 @@
       box-shadow: var(--shadow);
     }
     .login-wrap h2 {
-      font-family: 'Playfair Display', serif;
+      font-family: 'Segoe UI', Calibri, Arial, sans-serif;
       color: var(--primary);
       font-size: 1.6rem;
       margin-bottom: 6px;
@@ -335,7 +332,7 @@
       box-shadow: var(--shadow);
     }
     .backup-card h3 {
-      font-family: 'Playfair Display', serif;
+      font-family: 'Segoe UI', Calibri, Arial, sans-serif;
       color: var(--primary);
       margin-bottom: 8px;
     }
@@ -374,7 +371,7 @@
       margin-bottom: 16px;
     }
     .modal-head h3 {
-      font-family: 'Playfair Display', serif;
+      font-family: 'Segoe UI', Calibri, Arial, sans-serif;
       color: var(--primary);
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -389,16 +386,16 @@
     /* PRECIFICACAO TAB */
     .prec-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.85fr); gap: 18px; align-items: start; }
     @media (max-width: 900px) { .prec-grid { grid-template-columns: 1fr; } }
-    .prec-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 14px; }
-    .prec-card h3 { font-family: 'Playfair Display', serif; color: var(--primary); font-size: 1.15rem; margin-bottom: 12px; }
+    .prec-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 14px; font-family: 'Segoe UI', Calibri, Arial, sans-serif; }
+    .prec-card h3 { font-family: 'Segoe UI', Calibri, Arial, sans-serif; font-weight: 700; color: var(--primary); font-size: 1.1rem; letter-spacing: -0.2px; margin-bottom: 12px; }
     .prec-ing-head, .prec-ing-row { display: grid; grid-template-columns: minmax(120px, 1.5fr) 0.7fr 0.75fr 0.65fr 28px; gap: 8px; align-items: center; }
     .prec-ing-head { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
     .prec-ing-row { margin-bottom: 7px; }
     .prec-ing-row input { width: 100%; padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.84rem; }
     .prec-ing-cost { font-size: 0.84rem; font-weight: 700; text-align: right; white-space: nowrap; }
-    .prec-result { background: var(--primary); color: #fffaf2; border-radius: var(--radius); padding: 20px; position: sticky; top: 76px; box-shadow: var(--shadow); }
-    .prec-result h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; margin-bottom: 4px; color: #fff; }
-    .prec-big-price { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 700; line-height: 1.1; margin: 12px 0 4px; }
+    .prec-result { background: var(--primary); color: #fffaf2; border-radius: var(--radius); padding: 20px; position: sticky; top: 76px; box-shadow: var(--shadow); font-family: 'Segoe UI', Calibri, Arial, sans-serif; }
+    .prec-result h3 { font-family: 'Segoe UI', Calibri, Arial, sans-serif; font-weight: 700; font-size: 1.15rem; margin-bottom: 4px; color: #fff; }
+    .prec-big-price { font-family: 'Segoe UI', Calibri, Arial, sans-serif; font-size: 2.35rem; font-weight: 800; line-height: 1.1; margin: 12px 0 4px; letter-spacing: -0.5px; }
     .prec-break { background: rgba(255,255,255,0.1); border-radius: 10px; padding: 4px 12px; margin: 14px 0; font-size: 0.82rem; }
     .prec-break-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.14); }
     .prec-break-row:last-child { border-bottom: none; }
