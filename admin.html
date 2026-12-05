@@ -868,6 +868,12 @@
         loadLocalData();
       }
 
+      // Mantém sessão ativa no F5; encerra automaticamente ao fechar a aba
+      try {
+        sessionStorage.setItem("santodia_admin_session_pin", pin);
+        localStorage.removeItem("santodia_admin_saved_session");
+      } catch (_) {}
+
       document.getElementById("loginView").style.display = "none";
       document.getElementById("dashView").style.display = "block";
       document.getElementById("btnRefresh").style.display = "inline-flex";
@@ -878,6 +884,10 @@
 
     function logout() {
       state.pin = "";
+      try {
+        sessionStorage.removeItem("santodia_admin_session_pin");
+        localStorage.removeItem("santodia_admin_saved_session");
+      } catch (_) {}
       document.getElementById("dashView").style.display = "none";
       document.getElementById("loginView").style.display = "block";
       document.getElementById("btnRefresh").style.display = "none";
@@ -1265,6 +1275,9 @@
         loadLocalData();
         renderLogs();
       }
+      try {
+        sessionStorage.setItem("santodia_admin_session_pin", newPin);
+      } catch (_) {}
       document.getElementById("newPinInput").value = "";
       showAlert("dashAlert", "PIN de administrador atualizado com sucesso!", "ok");
     }
@@ -1638,6 +1651,16 @@
       document.getElementById("urlLoginInput").value = state.scriptUrl;
       updateConnBadge();
       initPricing();
+
+      // Auto-login apenas enquanto a aba estiver aberta (sobrevive ao F5, encerra ao fechar a aba)
+      try {
+        localStorage.removeItem("santodia_admin_saved_session");
+        const savedPin = sessionStorage.getItem("santodia_admin_session_pin") || "";
+        if (savedPin) {
+          document.getElementById("pinInput").value = savedPin;
+          login();
+        }
+      } catch (_) {}
     });
   </script>
 </body>
