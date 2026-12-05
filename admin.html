@@ -409,6 +409,37 @@
     .prec-flavors { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-height: 145px; overflow-y: auto; background: rgba(0,0,0,0.18); padding: 8px; border-radius: 8px; margin-bottom: 10px; font-size: 0.78rem; }
     .prec-flavors label { display: flex; align-items: center; gap: 6px; text-transform: none; color: #fff; font-weight: 500; margin: 0; cursor: pointer; }
     .prec-flavors input { width: auto; margin: 0; }
+
+    /* TERMOMETRO GRAFICO DE PRECIFICACAO */
+    .thermo-section { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 18px; }
+    .thermo-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .thermo-head h3 { font-family: 'Playfair Display', serif; color: var(--primary); font-size: 1.2rem; }
+    .thermo-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.74rem; font-weight: 700; }
+    .thermo-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .tl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .thermo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+    .thermo-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #fffdfa; cursor: pointer; transition: border-color .15s, transform .15s; }
+    .thermo-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .thermo-card.active { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(139,58,30,0.16); }
+    .thermo-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .thermo-card-title { font-weight: 800; font-size: 0.92rem; color: var(--text); }
+    .thermo-pill { font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .tp-loss { background: #fee2e2; color: #b91c1c; }
+    .tp-warn { background: #ffedd5; color: #c2410c; }
+    .tp-ok { background: #dcfce7; color: #15803d; }
+    .tp-prem { background: #dbeafe; color: #1d4ed8; }
+    .thermo-bar-wrap { position: relative; margin: 12px 0 8px; }
+    .thermo-bar { height: 11px; border-radius: 999px; background: linear-gradient(90deg, #dc2626 0%, #f97316 28%, #eab308 42%, #16a34a 65%, #2563eb 100%); box-shadow: inset 0 1px 2px rgba(0,0,0,0.18); }
+    .thermo-pin { position: absolute; top: -5px; width: 4px; height: 21px; background: #1f1612; border: 1.5px solid #fff; border-radius: 3px; transform: translateX(-50%); box-shadow: 0 2px 6px rgba(0,0,0,0.35); transition: left .25s ease; }
+    .thermo-scale { display: flex; justify-content: space-between; font-size: 0.66rem; color: var(--muted); font-weight: 600; margin-top: 3px; }
+    .thermo-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--border); font-size: 0.74rem; }
+    .thermo-metrics small { display: block; color: var(--muted); font-size: 0.66rem; }
+    .thermo-metrics strong { font-size: 0.82rem; color: var(--text); }
+    .thermo-tip { margin-top: 8px; font-size: 0.74rem; color: var(--muted); line-height: 1.35; }
+    .thermo-live-box { background: rgba(255,255,255,0.12); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .thermo-live-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.8rem; font-weight: 700; }
+    .thermo-live-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; font-size: 0.74rem; }
+    .thermo-live-stats small { display: block; opacity: 0.8; font-size: 0.66rem; }
   </style>
 </head>
 <body>
@@ -509,6 +540,21 @@
 
     <!-- TAB 2.5: PRECIFICAÇÃO -->
     <section id="tab-pricing" class="panel">
+      <div class="thermo-section">
+        <div class="thermo-head">
+          <div>
+            <h3>🌡️ Termômetro de Precificação das Tortas Cadastradas</h3>
+            <p style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Compara o custo real de cada ficha com o preço praticado no cardápio (padrão confeitaria artesanal: CMV 25%–35% e Lucro Líquido 15%–30%).</p>
+          </div>
+          <div class="thermo-legend">
+            <span><i class="tl-dot" style="background:#dc2626;"></i>Prejuízo (&lt;0%)</span>
+            <span><i class="tl-dot" style="background:#f97316;"></i>Atenção (0–15%)</span>
+            <span><i class="tl-dot" style="background:#16a34a;"></i>Saudável (15–30%)</span>
+            <span><i class="tl-dot" style="background:#2563eb;"></i>Premium (&gt;30%)</span>
+          </div>
+        </div>
+        <div class="thermo-grid" id="thermoOverviewGrid"></div>
+      </div>
       <div class="toolbar">
         <select id="precRecipeSelect" onchange="precSelectRecipe(this.value)" style="min-width:240px;"></select>
         <button class="btn" onclick="precNewRecipe()">+ Nova Ficha</button>
@@ -572,12 +618,30 @@
             <span id="pMargin">0%</span>
           </div>
 
+          <div class="thermo-live-box" id="precLiveThermo">
+            <div class="thermo-live-top">
+              <span>🌡️ Saúde do Preço Final</span>
+              <span class="thermo-pill tp-ok" id="pLiveBadge">Saudável</span>
+            </div>
+            <div class="thermo-bar-wrap">
+              <div class="thermo-bar"></div>
+              <div class="thermo-pin" id="pLivePin" style="left:60%;"></div>
+              <div class="thermo-scale"><span>Prejuízo</span><span>Mín.</span><span>Ideal</span><span>Premium</span></div>
+            </div>
+            <div class="thermo-live-stats">
+              <div><small>CMV (Ideal ≤35%)</small><strong id="pLiveCmv">0%</strong></div>
+              <div><small>Lucro Real</small><strong id="pLiveProfit">0%</strong></div>
+              <div><small>Markup</small><strong id="pLiveMarkup">0x</strong></div>
+            </div>
+            <div id="pLiveAdvice" style="font-size:0.74rem;margin-top:7px;opacity:0.92;line-height:1.35;"></div>
+          </div>
+
           <div class="prec-pub-box">
             <div style="font-weight:700;font-size:0.88rem;margin-bottom:8px;">🚀 Publicar no Cardápio Online</div>
             <div class="grid-2">
               <div>
                 <label for="pPubPrice">Preço Final (R$)</label>
-                <input id="pPubPrice" type="number" step="0.50" min="0">
+                <input id="pPubPrice" type="number" step="0.50" min="0" oninput="updateLiveThermometer()">
               </div>
               <div>
                 <label for="pPubSize">Tamanho</label>
@@ -884,6 +948,7 @@
       renderOrders();
       renderMenu();
       renderLogs();
+      if (typeof renderThermometerOverview === 'function') renderThermometerOverview();
     }
 
     function statusClass(st) {
@@ -1273,6 +1338,7 @@
       if (!r.ingredients || !r.ingredients.length) precAddIng("", "", "", true);
       renderPrecFlavorChecks();
       precCalc();
+      renderThermometerOverview();
     }
 
     function precAddIng(name = "", qty = "", unit = "", silent = false) {
@@ -1333,6 +1399,139 @@
       document.getElementById("pbProfit").textContent = fmtMoney(profV);
       document.getElementById("pMargin").textContent = `${margin.toFixed(1).replace(".", ",")}%`;
       document.getElementById("pPubPrice").value = price > 0 ? price.toFixed(2) : "";
+      lastCalcStats = {
+        ingPerPie, pack, labor, over, fees,
+        directFoodCost: ingPerPie + pack,
+        totalFixedCost: fixed,
+        minBreakEven: (1 - fees) > 0 ? fixed / (1 - fees) : fixed,
+        ideal25: (1 - fees - 0.25) > 0 ? fixed / (1 - fees - 0.25) : fixed * 1.33,
+        suggested: price
+      };
+      updateLiveThermometer();
+    }
+
+
+    // === TERMÔMETRO GRÁFICO DE PRECIFICAÇÃO (SEBRAE / FOOD SERVICE) ===
+    function computeRecipeStats(r) {
+      const y = Math.max(1, Number(r.yield_count) || 1);
+      const baseIng = (r.ingredients || []).reduce((s, i) => s + ((Number(i.quantity) || 0) * (Number(i.unit_price) || 0) / 1000), 0);
+      const loss = (Number(r.loss_pct) || 0) / 100;
+      const ingPerPie = baseIng * (1 + loss) / y;
+      const pack = Number(r.packaging_cost) || 0;
+      const labor = Number(r.labor_cost) || 0;
+      const over = Number(r.fixed_overhead_cost) || 0;
+      const fees = (Number(r.fees_pct) || 0) / 100;
+      const targetProf = (Number(r.target_profit_pct) || 0) / 100;
+      const directFoodCost = ingPerPie + pack; // CMV base (insumos + embalagem)
+      const totalFixedCost = directFoodCost + labor + over;
+      const minBreakEven = (1 - fees) > 0 ? totalFixedCost / (1 - fees) : totalFixedCost;
+      const ideal25 = (1 - fees - 0.25) > 0 ? totalFixedCost / (1 - fees - 0.25) : minBreakEven * 1.33;
+      const suggested = (1 - fees - targetProf) > 0 ? totalFixedCost / (1 - fees - targetProf) : 0;
+      return { ingPerPie, pack, labor, over, fees, directFoodCost, totalFixedCost, minBreakEven, ideal25, suggested };
+    }
+
+    function evaluatePriceHealth(price, stats) {
+      const p = Number(price) || 0;
+      if (p <= 0) {
+        return { label: "Sem preço", cls: "tp-loss", pctPos: 2, cmvPct: 0, netProfitPct: -100, netProfitVal: -stats.totalFixedCost, markup: 0, advice: "Defina um preço de venda para avaliar a saúde financeira." };
+      }
+      const feeVal = p * stats.fees;
+      const netProfitVal = p - stats.totalFixedCost - feeVal;
+      const netProfitPct = (netProfitVal / p) * 100;
+      const cmvPct = (stats.directFoodCost / p) * 100;
+      const markup = stats.directFoodCost > 0 ? p / stats.directFoodCost : 0;
+
+      // Posição visual na barra (0% a 100%):
+      // <0% -> 0..22 | 0..15% -> 22..45 | 15..30% -> 45..78 | 30..45%+ -> 78..97
+      let pctPos;
+      if (netProfitPct < 0) pctPos = Math.max(3, 22 + (netProfitPct / 30) * 20);
+      else if (netProfitPct < 15) pctPos = 22 + (netProfitPct / 15) * 23;
+      else if (netProfitPct < 30) pctPos = 45 + ((netProfitPct - 15) / 15) * 33;
+      else pctPos = Math.min(97, 78 + ((netProfitPct - 30) / 15) * 19);
+
+      let label, cls, advice;
+      if (netProfitPct < 0) {
+        label = "Prejuízo"; cls = "tp-loss";
+        advice = `Abaixo do ponto de equilíbrio (${fmtMoney(stats.minBreakEven)}). Suba ao menos ${fmtMoney(stats.ideal25 - p)} para atingir 25% de lucro.`;
+      } else if (netProfitPct < 15) {
+        label = "Atenção"; cls = "tp-warn";
+        advice = `Margem apertada (${netProfitPct.toFixed(1).replace('.',',')}%). Sugestão saudável (25%): ${fmtMoney(stats.ideal25)}.`;
+      } else if (netProfitPct < 30) {
+        label = "Saudável"; cls = "tp-ok";
+        advice = cmvPct > 35
+          ? `Lucro saudável, mas CMV em ${cmvPct.toFixed(0)}% (ideal ≤35%): vale revisar custo dos insumos.`
+          : `Faixa ideal de confeitaria artesanal! CMV (${cmvPct.toFixed(0)}%) e lucro bem equilibrados.`;
+      } else {
+        label = "Premium"; cls = "tp-prem";
+        advice = `Alta rentabilidade (${netProfitPct.toFixed(1).replace('.',',')}% de lucro, CMV ${cmvPct.toFixed(0)}%). Excelente se bem aceito pelo público.`;
+      }
+      return { label, cls, pctPos, cmvPct, netProfitPct, netProfitVal, markup, advice };
+    }
+
+    function getRecipeCurrentCatalogInfo(r) {
+      const nameN = normStr(r.name);
+      const matched = BASE_PRODUCTS.find(p => {
+        const words = normStr(p.name).replace("torta de ", "").split(/\s+/).filter(w => w.length > 3);
+        return words.some(w => nameN.includes(w));
+      });
+      const defaultSize = (Number(r.yield_count) || 1) >= 3 ? "Med" : "Gde";
+      const size = r.ref_size || defaultSize;
+      if (!matched) return { prodName: "Não vinculada", size, price: computeRecipeStats(r).suggested };
+      const ov = state.overrides[matched.id] || {};
+      const price = ov[size] !== undefined ? ov[size] : matched.prices[size];
+      return { prodName: matched.name, size, price: Number(price) || 0 };
+    }
+
+    let lastCalcStats = null;
+
+    function updateLiveThermometer() {
+      if (!lastCalcStats) return;
+      const finalPrice = Number(document.getElementById("pPubPrice").value) || lastCalcStats.suggested;
+      const h = evaluatePriceHealth(finalPrice, lastCalcStats);
+      const badge = document.getElementById("pLiveBadge");
+      badge.className = "thermo-pill " + h.cls;
+      badge.textContent = h.label;
+      document.getElementById("pLivePin").style.left = h.pctPos.toFixed(1) + "%";
+      document.getElementById("pLiveCmv").textContent = h.cmvPct.toFixed(1).replace(".", ",") + "%";
+      document.getElementById("pLiveProfit").textContent = `${fmtMoney(h.netProfitVal)} (${h.netProfitPct.toFixed(1).replace(".", ",")}%)`;
+      document.getElementById("pLiveMarkup").textContent = h.markup.toFixed(2).replace(".", ",") + "x";
+      document.getElementById("pLiveAdvice").textContent = h.advice;
+    }
+
+    function renderThermometerOverview() {
+      const grid = document.getElementById("thermoOverviewGrid");
+      if (!grid) return;
+      const sizeNames = { Peq: "Pequena", Med: "Média", Gde: "Grande" };
+      grid.innerHTML = precRecipes.map(r => {
+        const stats = computeRecipeStats(r);
+        const cat = getRecipeCurrentCatalogInfo(r);
+        const h = evaluatePriceHealth(cat.price, stats);
+        const activeCls = r.id === precCurrentId ? " active" : "";
+        return `
+          <div class="thermo-card${activeCls}" onclick="precSelectRecipe('${esc(r.id)}')">
+            <div class="thermo-card-top">
+              <div>
+                <div class="thermo-card-title">${esc(r.name)}</div>
+                <div style="font-size:0.72rem;color:var(--muted);">Ref.: ${esc(sizeNames[cat.size] || cat.size)} no cardápio</div>
+              </div>
+              <span class="thermo-pill ${h.cls}">${h.label}</span>
+            </div>
+            <div class="thermo-bar-wrap">
+              <div class="thermo-bar"></div>
+              <div class="thermo-pin" style="left:${h.pctPos.toFixed(1)}%;"></div>
+              <div class="thermo-scale">
+                <span>Custo ${fmtMoney(stats.totalFixedCost)}</span>
+                <span>Ideal ${fmtMoney(stats.ideal25)}</span>
+              </div>
+            </div>
+            <div class="thermo-metrics">
+              <div><small>Cardápio</small><strong>${fmtMoney(cat.price)}</strong></div>
+              <div><small>Lucro Líq.</small><strong>${h.netProfitPct.toFixed(1).replace(".", ",")}%</strong></div>
+              <div><small>CMV</small><strong>${h.cmvPct.toFixed(0)}%</strong></div>
+            </div>
+            <div class="thermo-tip">${esc(h.advice)}</div>
+          </div>`;
+      }).join("");
     }
 
     function precNewRecipe() {
@@ -1359,6 +1558,7 @@
       localStorage.setItem("santodia_prec_recipes", JSON.stringify(precRecipes));
       renderPrecSelector();
       renderPrecFlavorChecks();
+      renderThermometerOverview();
       showAlert("dashAlert", `Ficha "${r.name}" salva com sucesso!`, "ok");
     }
 
