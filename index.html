@@ -579,6 +579,22 @@
       white-space: nowrap;
     }
 
+
+    .sweet-notice {
+      display: none;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    .sweet-notice.visible {
+      display: block;
+    }
+
     /* DISCREET FOOTER WITH ADMIN LINK */
     .site-footer {
       max-width: 1100px;
@@ -929,13 +945,15 @@
             <input type="text" id="clientAddress" placeholder="Rua, Número, Bairro">
           </div>
 
+          <div id="sweetLeadTimeNotice" class="sweet-notice"></div>
+
           <div class="form-row">
             <div class="form-group">
               <label>Data Desejada *</label>
-              <input type="date" id="orderDate">
+              <input type="date" id="orderDate" onchange="updateOrderDateConstraints(false)">
             </div>
             <div class="form-group">
-              <label>Horário Aprox.</label>
+              <label id="orderTimeLabel">Horário Aprox.</label>
               <input type="time" id="orderTime">
             </div>
           </div>
@@ -1279,6 +1297,66 @@
 
       list.innerHTML = html;
       document.getElementById("modalTotalVal").innerText = `R$ ${total.toFixed(2).replace('.', ',')}`;
+      updateOrderDateConstraints(true);
+    }
+
+    function cartHasSweetPie() {
+      return cart.some(item => item.category === "doce");
+    }
+
+    function formatLocalDate(dt) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+    }
+
+    function formatLocalTime(dt) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+    }
+
+    function getMinSweetDateTime() {
+      return new Date(Date.now() + 18 * 60 * 60 * 1000);
+    }
+
+    function updateOrderDateConstraints(autoAdjust) {
+      const dateInput = document.getElementById("orderDate");
+      const timeInput = document.getElementById("orderTime");
+      const timeLabel = document.getElementById("orderTimeLabel");
+      const notice = document.getElementById("sweetLeadTimeNotice");
+      if (!dateInput || !timeInput || !notice) return;
+
+      const hasSweet = cartHasSweetPie();
+      if (hasSweet) {
+        const minDt = getMinSweetDateTime();
+        const minDateStr = formatLocalDate(minDt);
+        const minTimeStr = formatLocalTime(minDt);
+        const [y, m, d] = minDateStr.split("-");
+        notice.innerHTML = `🍓 <strong>Tortas Doces (mín. 18h de refrigeração):</strong> nossas tortas doces precisam descansar refrigeradas por pelo menos 18 horas para curar a massa e atingir a textura ideal. Disponível a partir de <strong>${d}/${m}/${y} às ${minTimeStr}</strong>.`;
+        notice.classList.add("visible");
+        dateInput.min = minDateStr;
+        if (timeLabel) timeLabel.textContent = "Horário Aprox. *";
+
+        if (autoAdjust && (!dateInput.value || dateInput.value < minDateStr)) {
+          dateInput.value = minDateStr;
+          if (!timeInput.value || timeInput.value < minTimeStr) {
+            timeInput.value = minTimeStr;
+          }
+        }
+        if (dateInput.value === minDateStr) {
+          timeInput.min = minTimeStr;
+          if (autoAdjust && timeInput.value && timeInput.value < minTimeStr) {
+            timeInput.value = minTimeStr;
+          }
+        } else {
+          timeInput.removeAttribute("min");
+        }
+      } else {
+        const todayStr = formatLocalDate(new Date());
+        notice.classList.remove("visible");
+        dateInput.min = todayStr;
+        timeInput.removeAttribute("min");
+        if (timeLabel) timeLabel.textContent = "Horário Aprox.";
+      }
     }
 
     function changeQty(index, delta) {
@@ -1330,6 +1408,31 @@
         alert("Por favor, selecione a data desejada para a encomenda.");
         document.getElementById("orderDate").focus();
         return;
+      }
+
+      if (cartHasSweetPie()) {
+        const minDt = getMinSweetDateTime();
+        const minDateStr = formatLocalDate(minDt);
+        const minTimeStr = formatLocalTime(minDt);
+        const [my, mm, md] = minDateStr.split("-");
+        if (!orderTime) {
+          alert(`Para tortas doces (mínimo de 18h de refrigeração), informe também o horário desejado (a partir de ${md}/${mm}/${my} às ${minTimeStr}).`);
+          document.getElementById("orderTime").focus();
+          return;
+        }
+        const selectedDt = new Date(`${orderDate}T${orderTime}:00`);
+        if (isNaN(selectedDt.getTime()) || selectedDt.getTime() < minDt.getTime() - 60000) {
+          alert(`As tortas doces precisam de no mínimo 18 horas de refrigeração para curar a massa e atingir a textura ideal.\n\nEscolha uma data e horário a partir de ${md}/${mm}/${my} às ${minTimeStr}.`);
+          document.getElementById("orderDate").focus();
+          return;
+        }
+      } else {
+        const todayStr = formatLocalDate(new Date());
+        if (orderDate < todayStr) {
+          alert("Por favor, escolha uma data a partir de hoje.");
+          document.getElementById("orderDate").focus();
+          return;
+        }
       }
 
       // Formatar data pt-BR
