@@ -9,7 +9,6 @@ window.SANTO_DIA_CONFIG = {
   GOOGLE_ADS_CONVERSION_LABEL: "",
   GOOGLE_ADS_WHATSAPP_LABEL: "",
 
-  // META PIXEL / META ADS (100% gratuito criar no Gerenciador de Eventos da Meta)
-  // Exemplo: META_PIXEL_ID: "123456789012345"
-  META_PIXEL_ID: ""
+  // META PIXEL / META ADS (ativo gratuitamente no Gerenciador de Eventos da Meta)
+  META_PIXEL_ID: "1558458399455672"
 };
