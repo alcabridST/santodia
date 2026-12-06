@@ -437,6 +437,18 @@
     .thermo-live-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.8rem; font-weight: 700; }
     .thermo-live-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; font-size: 0.74rem; }
     .thermo-live-stats small { display: block; opacity: 0.8; font-size: 0.66rem; }
+
+    /* MARKETING & GOOGLE ADS DASHBOARD */
+    .mkt-status-bar { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; box-shadow: var(--shadow); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .mkt-grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 900px) { .mkt-grid-2 { grid-template-columns: 1fr; } }
+    .mkt-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+    .mkt-box h3 { font-size: 1.05rem; font-weight: 700; color: var(--primary); margin-bottom: 12px; }
+    .ch-row { margin-bottom: 11px; }
+    .ch-row-top { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 4px; }
+    .ch-track { height: 10px; background: #f2e8de; border-radius: 999px; overflow: hidden; }
+    .ch-fill { height: 100%; border-radius: 999px; transition: width .25s ease; }
+    .utm-out { background: #faf5ef; border: 1px dashed var(--border); border-radius: 9px; padding: 10px; font-size: 0.8rem; word-break: break-all; margin: 10px 0; color: var(--primary); font-weight: 600; }
   </style>
 </head>
 <body>
@@ -481,6 +493,7 @@
       <button class="tab-btn active" onclick="switchTab('orders', this)">📦 Pedidos & Histórico</button>
       <button class="tab-btn" onclick="switchTab('menu', this)">🥧 Cardápio & Preços</button>
       <button class="tab-btn" onclick="switchTab('pricing', this)">🧮 Precificação</button>
+      <button class="tab-btn" onclick="switchTab('marketing', this)">📈 Marketing &amp; Ads</button>
       <button class="tab-btn" onclick="switchTab('logs', this)">📜 Log de Alterações</button>
       <button class="tab-btn" onclick="switchTab('backup', this)">💾 Backup & Configurações</button>
     </div>
@@ -495,7 +508,7 @@
       </div>
 
       <div class="toolbar">
-        <input type="text" id="orderSearch" placeholder="Buscar por ID, cliente, telefone ou sabor..." oninput="renderOrders()">
+        <input type="text" id="orderSearch" placeholder="Buscar por ID, cliente, telefone, sabor ou origem (ex: Google Ads, Instagram)..." oninput="renderOrders()">
         <select id="statusFilter" onchange="renderOrders()">
           <option value="all">Todos os status</option>
           <option value="Novo">Novo</option>
@@ -654,6 +667,85 @@
             <button class="btn" style="width:100%;justify-content:center;background:#f0d5aa;color:#512717;border:0;font-weight:800;padding:10px;" onclick="precPublishToMenu()">Publicar Preço Agora</button>
           </div>
         </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2.8: MARKETING & GOOGLE ADS -->
+    <section id="tab-marketing" class="panel">
+      <div class="mkt-status-bar">
+        <div>
+          <strong style="color:var(--primary);font-size:0.98rem;">Integração Google Ads &amp; Rastreamento de Origem</strong>
+          <div id="mktAdsMeta" style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Verificando configuração em config.js...</div>
+        </div>
+        <span id="mktAdsPill" class="conn-pill local">● Aguardando ID Google Ads</span>
+      </div>
+
+      <div class="toolbar">
+        <select id="mktPeriod" onchange="renderMarketing()">
+          <option value="all">Todo o período</option>
+          <option value="7">Últimos 7 dias</option>
+          <option value="30" selected>Últimos 30 dias</option>
+          <option value="month">Mês atual</option>
+        </select>
+        <div style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:4px 10px;">
+          <label for="mktSpendInput" style="font-size:0.78rem;font-weight:700;color:var(--muted);white-space:nowrap;">Investimento Ads (R$):</label>
+          <input id="mktSpendInput" type="number" min="0" step="10" placeholder="0,00" style="border:0;width:95px;padding:4px;font-weight:700;" oninput="saveMktSpend()">
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-label">Pedidos Google Ads</div><div class="kpi-val" id="mktKpiAdsCount">0</div><div id="mktKpiAdsShare" style="font-size:0.75rem;color:var(--muted);margin-top:2px;">0% do total</div></div>
+        <div class="kpi"><div class="kpi-label">Faturamento Google Ads</div><div class="kpi-val" id="mktKpiAdsRev">R$ 0,00</div><div id="mktKpiAdsTicket" style="font-size:0.75rem;color:var(--muted);margin-top:2px;">Ticket médio: R$ 0,00</div></div>
+        <div class="kpi"><div class="kpi-label">ROAS / Retorno Ads</div><div class="kpi-val" id="mktKpiRoas">—</div><div id="mktKpiCpa" style="font-size:0.75rem;color:var(--muted);margin-top:2px;">Informe o investimento acima</div></div>
+        <div class="kpi"><div class="kpi-label">Principal Canal</div><div class="kpi-val" id="mktKpiTopCh" style="font-size:1.2rem;">—</div><div id="mktKpiTopRev" style="font-size:0.75rem;color:var(--muted);margin-top:2px;">—</div></div>
+      </div>
+
+      <div class="mkt-grid-2">
+        <div class="mkt-box">
+          <h3>Pedidos e Receita por Canal de Origem</h3>
+          <div id="mktChannelBars"></div>
+        </div>
+
+        <div class="mkt-box">
+          <h3>Gerador Rápido de Links com UTM</h3>
+          <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">Use estes links nos anúncios do Google Ads, bio/stories do Instagram ou WhatsApp para rastrear automaticamente cada campanha.</p>
+          <div class="grid-2">
+            <div class="field">
+              <label for="utmSourceSel">Canal</label>
+              <select id="utmSourceSel" onchange="buildUtmLink()">
+                <option value="google|cpc">Google Ads (Pesquisa)</option>
+                <option value="instagram|bio">Instagram (Bio)</option>
+                <option value="instagram|stories">Instagram (Stories)</option>
+                <option value="facebook|social">Facebook</option>
+                <option value="whatsapp|status">WhatsApp (Status / Lista)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="utmCampInput">Nome da Campanha</label>
+              <input id="utmCampInput" type="text" value="pesquisa_botucatu" placeholder="ex: natal_2026" oninput="buildUtmLink()">
+            </div>
+          </div>
+          <div class="utm-out" id="utmOutput"></div>
+          <button class="btn btn-primary btn-sm" onclick="copyUtmLink()">📋 Copiar Link Rastreável</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div style="padding:14px 16px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);">Desempenho Detalhado por Campanha / Origem</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Origem / Campanha</th>
+                <th>Pedidos</th>
+                <th>Faturamento</th>
+                <th>Ticket Médio</th>
+                <th>% da Receita</th>
+              </tr>
+            </thead>
+            <tbody id="mktCampTbody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -962,6 +1054,7 @@
       renderMenu();
       renderLogs();
       if (typeof renderThermometerOverview === 'function') renderThermometerOverview();
+      if (typeof renderMarketing === 'function') renderMarketing();
     }
 
     function statusClass(st) {
@@ -985,7 +1078,7 @@
       const list = state.orders.filter(o => {
         if (stFilter !== "all" && o.Status !== stFilter) return false;
         if (!q) return true;
-        return [o.ID, o.Cliente, o.Telefone, o.ItensResumo, o.Observacoes].join(" ").toLowerCase().includes(q);
+        return [o.ID, o.Cliente, o.Telefone, o.ItensResumo, o.Observacoes, o.Origem].join(" ").toLowerCase().includes(q);
       });
 
       const tbody = document.getElementById("ordersTbody");
@@ -1285,6 +1378,159 @@
       showAlert("dashAlert", "PIN de administrador atualizado com sucesso!", "ok");
     }
 
+
+
+    // === DASHBOARD MARKETING & GOOGLE ADS ===
+    function classifyChannel(originStr) {
+      const s = String(originStr || "").toLowerCase();
+      if (s.includes("google")) return { key: "Google Ads", color: "#2563eb" };
+      if (s.includes("instagram")) return { key: "Instagram", color: "#db2777" };
+      if (s.includes("facebook") || s.includes("meta")) return { key: "Facebook / Meta", color: "#1d4ed8" };
+      if (s.includes("whatsapp")) return { key: "WhatsApp", color: "#15803d" };
+      if (s.includes("manual")) return { key: "Admin Manual", color: "#786f66" };
+      return { key: "Cardápio Web (Direto)", color: "#8b3a1e" };
+    }
+
+    function saveMktSpend() {
+      const val = document.getElementById("mktSpendInput").value;
+      try { localStorage.setItem("santodia_mkt_ads_spend", val); } catch (_) {}
+      renderMarketing();
+    }
+
+    function renderMarketing() {
+      const cfg = window.SANTO_DIA_CONFIG || {};
+      const adsId = (cfg.GOOGLE_ADS_ID || "").trim();
+      const convLabel = (cfg.GOOGLE_ADS_CONVERSION_LABEL || "").trim();
+      const pill = document.getElementById("mktAdsPill");
+      const meta = document.getElementById("mktAdsMeta");
+      if (pill && meta) {
+        if (adsId && convLabel) {
+          pill.className = "conn-pill cloud";
+          pill.textContent = `● Google Ads Ativo (${adsId})`;
+          meta.textContent = `Tag global e conversão principal (${convLabel}) configuradas em config.js.`;
+        } else if (adsId) {
+          pill.className = "conn-pill local";
+          pill.textContent = `● Tag Ativa (falta Rótulo de Conversão)`;
+          meta.textContent = `ID ${adsId} ativo. Preencha GOOGLE_ADS_CONVERSION_LABEL em config.js para rastrear vendas em R$.`;
+        } else {
+          pill.className = "conn-pill local";
+          pill.textContent = "● Aguardando ID Google Ads";
+          meta.textContent = "Rastreamento de origem (UTM / Instagram / Google) já está ativo! Cole GOOGLE_ADS_ID em config.js quando criar a conta.";
+        }
+      }
+
+      const period = document.getElementById("mktPeriod") ? document.getElementById("mktPeriod").value : "all";
+      const now = new Date();
+      const activeOrders = state.orders.filter(o => {
+        if (o.Status === "Cancelado") return false;
+        if (period === "all") return true;
+        const d = new Date(o.CriadoEm || o.DataEncomenda);
+        if (isNaN(d.getTime())) return true;
+        if (period === "7") return (now - d) <= 7 * 86400000;
+        if (period === "30") return (now - d) <= 30 * 86400000;
+        if (period === "month") return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        return true;
+      });
+
+      const totalOrders = activeOrders.length;
+      const totalRev = activeOrders.reduce((s, o) => s + (Number(o.Total) || 0), 0);
+
+      const channelMap = {};
+      const campMap = {};
+      activeOrders.forEach(o => {
+        const ch = classifyChannel(o.Origem);
+        if (!channelMap[ch.key]) channelMap[ch.key] = { name: ch.key, color: ch.color, count: 0, rev: 0 };
+        channelMap[ch.key].count += 1;
+        channelMap[ch.key].rev += (Number(o.Total) || 0);
+
+        const campKey = (o.Origem || "Cardápio Web").trim();
+        if (!campMap[campKey]) campMap[campKey] = { name: campKey, count: 0, rev: 0 };
+        campMap[campKey].count += 1;
+        campMap[campKey].rev += (Number(o.Total) || 0);
+      });
+
+      const adsData = channelMap["Google Ads"] || { count: 0, rev: 0 };
+      const spend = Number(document.getElementById("mktSpendInput")?.value) || 0;
+
+      document.getElementById("mktKpiAdsCount").textContent = adsData.count;
+      document.getElementById("mktKpiAdsShare").textContent = totalOrders ? `${((adsData.count / totalOrders) * 100).toFixed(0)}% dos pedidos` : "0% do total";
+      document.getElementById("mktKpiAdsRev").textContent = fmtMoney(adsData.rev);
+      document.getElementById("mktKpiAdsTicket").textContent = `Ticket médio: ${fmtMoney(adsData.count ? adsData.rev / adsData.count : 0)}`;
+
+      if (spend > 0) {
+        const roas = adsData.rev / spend;
+        document.getElementById("mktKpiRoas").textContent = roas.toFixed(2).replace(".", ",") + "x";
+        document.getElementById("mktKpiCpa").textContent = adsData.count ? `CPA: ${fmtMoney(spend / adsData.count)} / pedido` : "Sem pedidos Ads no período";
+      } else {
+        document.getElementById("mktKpiRoas").textContent = "—";
+        document.getElementById("mktKpiCpa").textContent = "Informe o investimento acima";
+      }
+
+      const channels = Object.values(channelMap).sort((a, b) => b.rev - a.rev);
+      if (channels.length) {
+        document.getElementById("mktKpiTopCh").textContent = channels[0].name;
+        document.getElementById("mktKpiTopRev").textContent = `${channels[0].count} pedido(s) • ${fmtMoney(channels[0].rev)}`;
+      } else {
+        document.getElementById("mktKpiTopCh").textContent = "—";
+        document.getElementById("mktKpiTopRev").textContent = "Sem pedidos no período";
+      }
+
+      const barsEl = document.getElementById("mktChannelBars");
+      if (!channels.length) {
+        barsEl.innerHTML = `<div class="empty" style="padding:20px;">Os gráficos aparecerão automaticamente assim que os pedidos entrarem no período selecionado.</div>`;
+      } else {
+        const maxRev = Math.max(...channels.map(c => c.rev), 1);
+        barsEl.innerHTML = channels.map(c => {
+          const pct = totalRev > 0 ? (c.rev / totalRev) * 100 : 0;
+          const barW = Math.max(4, (c.rev / maxRev) * 100);
+          return `
+            <div class="ch-row">
+              <div class="ch-row-top">
+                <span><strong>${esc(c.name)}</strong> (${c.count})</span>
+                <span><strong>${fmtMoney(c.rev)}</strong> <span style="color:var(--muted);">(${pct.toFixed(0)}%)</span></span>
+              </div>
+              <div class="ch-track"><div class="ch-fill" style="width:${barW.toFixed(1)}%;background:${c.color};"></div></div>
+            </div>`;
+        }).join("");
+      }
+
+      const camps = Object.values(campMap).sort((a, b) => b.rev - a.rev);
+      const tbody = document.getElementById("mktCampTbody");
+      if (!camps.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty">Nenhuma campanha ou origem registrada neste período.</td></tr>`;
+      } else {
+        tbody.innerHTML = camps.map(c => `
+          <tr>
+            <td><strong>${esc(c.name)}</strong></td>
+            <td>${c.count}</td>
+            <td><strong>${fmtMoney(c.rev)}</strong></td>
+            <td>${fmtMoney(c.count ? c.rev / c.count : 0)}</td>
+            <td>${totalRev > 0 ? ((c.rev / totalRev) * 100).toFixed(1).replace(".", ",") : "0,0"}%</td>
+          </tr>`).join("");
+      }
+    }
+
+    function buildUtmLink() {
+      const sel = (document.getElementById("utmSourceSel")?.value || "google|cpc").split("|");
+      const rawCamp = (document.getElementById("utmCampInput")?.value || "").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "_");
+      const base = "https://alcabridst.github.io/santodia/";
+      const params = new URLSearchParams({ utm_source: sel[0], utm_medium: sel[1] });
+      if (rawCamp) params.set("utm_campaign", rawCamp);
+      const full = `${base}?${params.toString()}`;
+      const out = document.getElementById("utmOutput");
+      if (out) out.textContent = full;
+      return full;
+    }
+
+    async function copyUtmLink() {
+      const link = buildUtmLink();
+      try {
+        await navigator.clipboard.writeText(link);
+        showAlert("dashAlert", "Link rastreável com UTM copiado!", "ok");
+      } catch (_) {
+        prompt("Copie o link abaixo:", link);
+      }
+    }
 
     // === PRECIFICAÇÃO INTEGRADA NO ADMIN ===
     const DEFAULT_RECIPES = [
@@ -1654,6 +1900,12 @@
       document.getElementById("urlLoginInput").value = state.scriptUrl;
       updateConnBadge();
       initPricing();
+      try {
+        const savedSpend = localStorage.getItem("santodia_mkt_ads_spend") || "";
+        const spEl = document.getElementById("mktSpendInput");
+        if (spEl && savedSpend) spEl.value = savedSpend;
+      } catch (_) {}
+      buildUtmLink();
 
       // Auto-login instantâneo no F5 (zero tela de login piscando; encerra ao fechar a aba)
       try {

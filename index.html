@@ -6,7 +6,7 @@
   <title>Santo Dia - Tortas Artesanais | Cardápio & Encomendas</title>
   <meta name="description" content="Tortas doces e salgadas artesanais com amor em cada pedaço. Faça sua encomenda direta pelo WhatsApp.">
   <!-- HEADERS & POLÍTICAS DE SEGURANÇA (Checklist Geraldo Alvês #03, #48, #54, #57) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.google-analytics.com https://analytics.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.com.br; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net; frame-src 'self' https://www.googletagmanager.com https://td.doubleclick.net;">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -851,7 +851,7 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
             @santodiaartesanal
           </a>
-          <a class="brand-meta-item wa-link" href="https://wa.me/5514998026859" target="_blank" rel="noopener" title="Falar no WhatsApp">
+          <a class="brand-meta-item wa-link" href="https://wa.me/5514998026859" target="_blank" rel="noopener" title="Falar no WhatsApp" onclick="trackWhatsAppHeaderClick()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
             (14) 99802-6859
           </a>
@@ -995,6 +995,92 @@
       return (CFG.APPS_SCRIPT_URL || localStorage.getItem("santodia_apps_script_url") || "").trim();
     }
 
+    // === GOOGLE ADS & ATRIBUIÇÃO DE ORIGEM (UTM / gclid / Instagram) ===
+    function initGoogleAds() {
+      const adsId = (CFG.GOOGLE_ADS_ID || "").trim();
+      if (!adsId) return;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function(){ window.dataLayer.push(arguments); };
+      window.gtag("js", new Date());
+      window.gtag("config", adsId);
+      const s = document.createElement("script");
+      s.async = true;
+      s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(adsId);
+      document.head.appendChild(s);
+    }
+
+    function captureTrafficOrigin() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const utmSource = (params.get("utm_source") || "").trim();
+        const utmCampaign = (params.get("utm_campaign") || "").trim();
+        const gclid = (params.get("gclid") || "").trim();
+        const fbclid = (params.get("fbclid") || "").trim();
+        const ref = (document.referrer || "").toLowerCase();
+
+        let origin = "";
+        if (gclid || utmSource.toLowerCase() === "google" || utmSource.toLowerCase() === "google_ads") {
+          origin = utmCampaign ? `Google Ads (${utmCampaign})` : "Google Ads";
+        } else if (utmSource) {
+          origin = utmCampaign ? `${utmSource} (${utmCampaign})` : utmSource;
+        } else if (ref.includes("instagram.com") || ref.includes("l.instagram.com")) {
+          origin = "Instagram";
+        } else if (fbclid || ref.includes("facebook.com") || ref.includes("fb.com")) {
+          origin = "Facebook / Meta";
+        } else if (ref.includes("whatsapp") || ref.includes("wa.me")) {
+          origin = "WhatsApp";
+        }
+
+        if (origin) {
+          sessionStorage.setItem("santodia_traffic_origin", origin.substring(0, 40));
+        }
+      } catch (_) {}
+    }
+
+    function getTrafficOrigin() {
+      try {
+        return sessionStorage.getItem("santodia_traffic_origin") || "Cardápio Web";
+      } catch (_) {
+        return "Cardápio Web";
+      }
+    }
+
+    function trackAddToCart(product, size, price) {
+      if (typeof window.gtag !== "function") return;
+      window.gtag("event", "add_to_cart", {
+        currency: "BRL",
+        value: Number(price) || 0,
+        items: [{ item_id: product.id, item_name: product.name, item_variant: size, price: Number(price) || 0, quantity: 1 }]
+      });
+    }
+
+    function trackWhatsAppHeaderClick() {
+      const adsId = (CFG.GOOGLE_ADS_ID || "").trim();
+      const waLabel = (CFG.GOOGLE_ADS_WHATSAPP_LABEL || "").trim();
+      if (typeof window.gtag === "function" && adsId && waLabel) {
+        window.gtag("event", "conversion", { send_to: `${adsId}/${waLabel}` });
+      }
+    }
+
+    function trackOrderConversion(orderId, totalValue) {
+      const adsId = (CFG.GOOGLE_ADS_ID || "").trim();
+      const convLabel = (CFG.GOOGLE_ADS_CONVERSION_LABEL || "").trim();
+      if (typeof window.gtag !== "function" || !adsId) return;
+      if (convLabel) {
+        window.gtag("event", "conversion", {
+          send_to: `${adsId}/${convLabel}`,
+          value: Number(totalValue) || 0,
+          currency: "BRL",
+          transaction_id: orderId
+        });
+      }
+      window.gtag("event", "purchase", {
+        transaction_id: orderId,
+        value: Number(totalValue) || 0,
+        currency: "BRL"
+      });
+    }
+
     const products = [
       // DOCES
       {
@@ -1085,6 +1171,8 @@
     const selectedSizes = {};
 
     async function init() {
+      captureTrafficOrigin();
+      initGoogleAds();
       renderProducts();
       setupFilters();
       setupSearch();
@@ -1220,6 +1308,7 @@
       }
 
       updateCartUI();
+      trackAddToCart(p, size, price);
 
       // Feedback visual rápido
       const btn = event.currentTarget;
@@ -1468,7 +1557,7 @@
         items: cart.map(it => ({ id: it.id, name: it.name, size: sizeLabels[it.size] || it.size, qty: it.qty, price: it.price })),
         total: Number(total.toFixed(2)),
         notes: notes,
-        origin: "Cardápio Web"
+        origin: getTrafficOrigin()
       };
 
       // Salva backup local imediato
@@ -1509,6 +1598,8 @@
         msg += `*Observações:* ${notes}\n`;
       }
       msg += `Olá Marta! Gostaria de confirmar essa encomenda com você! ✨`;
+
+      trackOrderConversion(orderId, total);
 
       const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
       window.open(url, "_blank");
