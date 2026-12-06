@@ -713,6 +713,7 @@
             <div class="field">
               <label for="utmSourceSel">Canal</label>
               <select id="utmSourceSel" onchange="buildUtmLink()">
+                <option value="google_maps|organico">Google Maps (Orgânico Grátis)</option>
                 <option value="google|cpc">Google Ads (Pesquisa)</option>
                 <option value="instagram|bio">Instagram (Bio)</option>
                 <option value="instagram|stories">Instagram (Stories)</option>
@@ -1383,6 +1384,7 @@
     // === DASHBOARD MARKETING & GOOGLE ADS ===
     function classifyChannel(originStr) {
       const s = String(originStr || "").toLowerCase();
+      if (s.includes("maps")) return { key: "Google Maps (Orgânico)", color: "#059669" };
       if (s.includes("google")) return { key: "Google Ads", color: "#2563eb" };
       if (s.includes("instagram")) return { key: "Instagram", color: "#db2777" };
       if (s.includes("facebook") || s.includes("meta")) return { key: "Facebook / Meta", color: "#1d4ed8" };
@@ -1413,9 +1415,12 @@
           pill.textContent = `● Tag Ativa (falta Rótulo de Conversão)`;
           meta.textContent = `ID ${adsId} ativo. Preencha GOOGLE_ADS_CONVERSION_LABEL em config.js para rastrear vendas em R$.`;
         } else {
-          pill.className = "conn-pill local";
-          pill.textContent = "● Aguardando ID Google Ads";
-          meta.textContent = "Rastreamento de origem (UTM / Instagram / Google) já está ativo! Cole GOOGLE_ADS_ID em config.js quando criar a conta.";
+          const metaPx = (cfg.META_PIXEL_ID || "").trim();
+          pill.className = metaPx ? "conn-pill cloud" : "conn-pill local";
+          pill.textContent = metaPx ? `● Meta Pixel Ativo (${metaPx})` : "● Modo Orgânico Grátis Ativo";
+          meta.textContent = metaPx
+            ? "Meta Pixel ativo + rastreamento orgânico (Google Maps, Instagram, Facebook, WhatsApp) funcionando."
+            : "Rastreamento orgânico gratuito (Google Maps, Instagram, Facebook, WhatsApp) 100% ativo! Google Ads e Meta Pixel prontos em config.js quando quiser.";
         }
       }
 

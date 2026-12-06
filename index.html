@@ -6,7 +6,7 @@
   <title>Santo Dia - Tortas Artesanais | Cardápio & Encomendas</title>
   <meta name="description" content="Tortas doces e salgadas artesanais com amor em cada pedaço. Faça sua encomenda direta pelo WhatsApp.">
   <!-- HEADERS & POLÍTICAS DE SEGURANÇA (Checklist Geraldo Alvês #03, #48, #54, #57) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.google-analytics.com https://analytics.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.com.br; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net; frame-src 'self' https://www.googletagmanager.com https://td.doubleclick.net;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.google-analytics.com https://analytics.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.com.br https://www.facebook.com https://connect.facebook.net; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net; frame-src 'self' https://www.googletagmanager.com https://td.doubleclick.net;">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -595,6 +595,57 @@
       display: block;
     }
 
+    /* FLOATING WHATSAPP CHAT BUTTON */
+    .wa-float-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #25D366;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(37, 211, 102, 0.42);
+      z-index: 120;
+      text-decoration: none;
+      transition: transform 0.2s ease, bottom 0.25s ease, box-shadow 0.2s ease;
+    }
+    .wa-float-btn:hover {
+      transform: scale(1.07);
+      box-shadow: 0 8px 26px rgba(37, 211, 102, 0.55);
+    }
+    .wa-float-btn.lifted {
+      bottom: 84px;
+    }
+    .wa-float-tooltip {
+      position: absolute;
+      right: 66px;
+      background: #2d241e;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(6px);
+      transition: opacity 0.2s, transform 0.2s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+    }
+    .wa-float-btn:hover .wa-float-tooltip {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    @media (max-width: 600px) {
+      .wa-float-btn { width: 52px; height: 52px; right: 14px; bottom: 16px; }
+      .wa-float-btn.lifted { bottom: 82px; }
+      .wa-float-tooltip { display: none; }
+    }
+
     /* DISCREET FOOTER WITH ADMIN LINK */
     .site-footer {
       max-width: 1100px;
@@ -898,6 +949,15 @@
     </a>
   </footer>
 
+  <!-- FLOATING WHATSAPP CHAT BUTTON -->
+  <a class="wa-float-btn" id="waFloatBtn"
+     href="https://wa.me/5514998026859?text=Ol%C3%A1!%20Vim%20pelo%20card%C3%A1pio%20da%20Santo%20Dia%20e%20gostaria%20de%20falar%20sobre%20as%20tortas%20artesanais."
+     target="_blank" rel="noopener" aria-label="Iniciar conversa no WhatsApp"
+     onclick="trackWhatsAppHeaderClick()">
+    <span class="wa-float-tooltip">Iniciar conversa no WhatsApp</span>
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+  </a>
+
   <!-- FLOATING CART BAR -->
   <div class="cart-float-bar" id="cartFloatBar" onclick="openCartModal()">
     <div class="cart-float-left">
@@ -1009,6 +1069,18 @@
       document.head.appendChild(s);
     }
 
+    function initMetaPixel() {
+      const pixelId = (CFG.META_PIXEL_ID || "").trim();
+      if (!pixelId) return;
+      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+      n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+      document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      window.fbq('init', pixelId);
+      window.fbq('track', 'PageView');
+    }
+
     function captureTrafficOrigin() {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -1019,7 +1091,9 @@
         const ref = (document.referrer || "").toLowerCase();
 
         let origin = "";
-        if (gclid || utmSource.toLowerCase() === "google" || utmSource.toLowerCase() === "google_ads") {
+        if (utmSource.toLowerCase() === "google_maps" || utmSource.toLowerCase() === "gmaps" || ref.includes("maps.google.")) {
+          origin = utmCampaign ? `Google Maps (${utmCampaign})` : "Google Maps";
+        } else if (gclid || utmSource.toLowerCase() === "google" || utmSource.toLowerCase() === "google_ads") {
           origin = utmCampaign ? `Google Ads (${utmCampaign})` : "Google Ads";
         } else if (utmSource) {
           origin = utmCampaign ? `${utmSource} (${utmCampaign})` : utmSource;
@@ -1046,6 +1120,9 @@
     }
 
     function trackAddToCart(product, size, price) {
+      if (typeof window.fbq === "function") {
+        window.fbq("track", "AddToCart", { content_name: product.name, content_ids: [product.id], value: Number(price) || 0, currency: "BRL" });
+      }
       if (typeof window.gtag !== "function") return;
       window.gtag("event", "add_to_cart", {
         currency: "BRL",
@@ -1063,6 +1140,9 @@
     }
 
     function trackOrderConversion(orderId, totalValue) {
+      if (typeof window.fbq === "function") {
+        window.fbq("track", "Purchase", { value: Number(totalValue) || 0, currency: "BRL", content_type: "product" });
+      }
       const adsId = (CFG.GOOGLE_ADS_ID || "").trim();
       const convLabel = (CFG.GOOGLE_ADS_CONVERSION_LABEL || "").trim();
       if (typeof window.gtag !== "function" || !adsId) return;
@@ -1173,6 +1253,7 @@
     async function init() {
       captureTrafficOrigin();
       initGoogleAds();
+      initMetaPixel();
       renderProducts();
       setupFilters();
       setupSearch();
@@ -1326,12 +1407,15 @@
       const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
 
       const floatBar = document.getElementById("cartFloatBar");
+      const waFloat = document.getElementById("waFloatBtn");
       if (totalQty > 0) {
         floatBar.classList.add("visible");
+        if (waFloat) waFloat.classList.add("lifted");
         document.getElementById("cartTotalItems").innerText = totalQty;
         document.getElementById("cartTotalPrice").innerText = `R$ ${totalPrice.toFixed(2).replace('.', ',')}`;
       } else {
         floatBar.classList.remove("visible");
+        if (waFloat) waFloat.classList.remove("lifted");
       }
     }
 
