@@ -1706,6 +1706,7 @@
         suggested: price
       };
       updateLiveThermometer();
+      renderThermometerOverview();
     }
 
 
@@ -1801,7 +1802,8 @@
       if (!grid) return;
       const sizeNames = { Peq: "Pequena", Med: "Média", Gde: "Grande" };
       grid.innerHTML = precRecipes.map(r => {
-        const stats = computeRecipeStats(r);
+        const isCurrent = (r.id === precCurrentId);
+        const stats = (isCurrent && lastCalcStats) ? lastCalcStats : computeRecipeStats(r);
         const cat = getRecipeCurrentCatalogInfo(r);
         const h = evaluatePriceHealth(cat.price, stats);
         const activeCls = r.id === precCurrentId ? " active" : "";
