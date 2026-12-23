@@ -10,5 +10,52 @@ window.SANTO_DIA_CONFIG = {
   GOOGLE_ADS_WHATSAPP_LABEL: "",
 
   // META PIXEL / META ADS (ativo gratuitamente no Gerenciador de Eventos da Meta)
-  META_PIXEL_ID: "1558458399455672"
+  META_PIXEL_ID: "1558458399455672",
+
+  // RESTRIÇÃO DE HORÁRIOS PARA ENCOMENDAS (Natal / Ano Novo)
+  ORDER_SCHEDULE_RESTRICTIONS: {
+    enabled: true,
+    windows: [
+      {
+        start: "2026-12-23T12:00:00-03:00",
+        end: "2026-12-28T09:00:00-03:00",
+        title: "Encomendas de Natal Encerradas",
+        shortBanner: "🎄 Encomendas para o Natal encerradas por alta demanda. Voltamos dia 28/12 às 09h00!",
+        message: "Devido à alta demanda, encerramos as encomendas para o Natal hoje (23/12) às 12h00. Voltamos a aceitar encomendas no dia 28/12 às 09h00 (até 30/12 às 12h00)."
+      },
+      {
+        start: "2026-12-30T12:00:00-03:00",
+        end: null,
+        title: "Encomendas de Ano Novo Encerradas",
+        shortBanner: "✨ Encomendas para o Ano Novo encerradas por alta demanda. Em breve divulgaremos o retorno!",
+        message: "Devido à alta demanda, encerramos as encomendas para o Ano Novo no dia 30/12 às 12h00. Em breve divulgaremos a data de retorno. Em caso de dúvidas sobre pedidos já confirmados, fale conosco no WhatsApp."
+      }
+    ],
+    upcomingNotices: [
+      {
+        start: null,
+        end: "2026-12-23T12:00:00-03:00",
+        message: "🎄 Atenção: devido à alta demanda, as encomendas para o Natal encerram hoje (23/12) às 12h00 e retornam dia 28/12 às 09h00."
+      },
+      {
+        start: "2026-12-28T09:00:00-03:00",
+        end: "2026-12-30T12:00:00-03:00",
+        message: "✨ Atenção: devido à alta demanda, as encomendas para o Ano Novo encerram dia 30/12 às 12h00."
+      }
+    ],
+    weekly: {
+      enabled: false,
+      days: {
+        0: { active: false, start: "09:00", end: "12:00" },
+        1: { active: true,  start: "09:00", end: "18:00" },
+        2: { active: true,  start: "09:00", end: "18:00" },
+        3: { active: true,  start: "09:00", end: "18:00" },
+        4: { active: true,  start: "09:00", end: "18:00" },
+        5: { active: true,  start: "09:00", end: "18:00" },
+        6: { active: true,  start: "09:00", end: "14:00" }
+      },
+      closedTitle: "Fora do Horário de Encomendas",
+      closedMessage: "No momento estamos fora do nosso horário de recebimento de encomendas. Em caso de dúvidas, fale conosco no WhatsApp."
+    }
+  }
 };

@@ -343,6 +343,51 @@
       color: var(--muted);
       margin-bottom: 14px;
     }
+    .sched-window-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr auto;
+      gap: 8px;
+      align-items: end;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fdfbf7;
+      margin-bottom: 8px;
+    }
+    .sched-days-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+    .sched-day-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fdfbf7;
+      font-size: 0.82rem;
+    }
+    .sched-day-row label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 58px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sched-day-row input[type="time"] {
+      padding: 4px 6px;
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+    }
+    @media (max-width: 720px) {
+      .sched-window-row { grid-template-columns: 1fr; }
+    }
 
     /* MODAL MANUAL ORDER */
     .modal-bg {
@@ -778,6 +823,47 @@
     <!-- TAB 4: BACKUP & CONFIG -->
     <section id="tab-backup" class="panel">
       <div class="backup-grid">
+        <div class="backup-card" style="grid-column: 1 / -1;">
+          <h3>⏰ Horários & Restrição de Encomendas</h3>
+          <p>Controle quando o carrinho aceita pedidos: programe períodos especiais (Natal, Ano Novo, alta demanda) e flags por dia da semana e horário.</p>
+
+          <label style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:0.88rem;margin-bottom:14px;cursor:pointer;">
+            <input type="checkbox" id="schedEnabled">
+            Ativar restrição de horários no carrinho
+          </label>
+
+          <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <strong style="font-size:0.86rem;">Períodos Especiais / Pausas Programadas</strong>
+              <button class="btn btn-sm" type="button" onclick="addScheduleWindowRow()">+ Adicionar período</button>
+            </div>
+            <div id="schedWindowsList"></div>
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:14px;">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:0.86rem;margin-bottom:8px;cursor:pointer;">
+              <input type="checkbox" id="schedWeeklyEnabled">
+              Ativar restrição por dias da semana e horários
+            </label>
+            <div class="sched-days-grid" id="schedDaysGrid"></div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="schedWeeklyTitle">Título fora do horário</label>
+                <input type="text" id="schedWeeklyTitle" placeholder="Fora do Horário de Encomendas">
+              </div>
+              <div class="field">
+                <label for="schedWeeklyMsg">Mensagem ao cliente fora do horário</label>
+                <input type="text" id="schedWeeklyMsg" placeholder="No momento estamos fora do horário de encomendas...">
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-primary" type="button" onclick="saveOrderSchedule()">💾 Salvar Horários no Cardápio</button>
+            <span id="schedSaveStatus" style="font-size:0.8rem;color:var(--muted);"></span>
+          </div>
+        </div>
+
         <div class="backup-card">
           <h3>Exportar Backup Completo</h3>
           <p>Baixe uma cópia completa (pedidos, histórico de alterações e ajustes do cardápio) em JSON ou planilha CSV para Excel.</p>
@@ -849,7 +935,7 @@
     </div>
   </div>
 
-  <script src="config.js"></script>
+  <script src="config.js?v=20261223"></script>
   <script>
     const BASE_PRODUCTS = [
       { id: "doce-maca", name: "Torta de Maçã", category: "Doce", prices: { Peq: 15, Med: 30, Gde: 60 } },
@@ -869,7 +955,8 @@
       scriptUrl: "",
       orders: [],
       logs: [],
-      overrides: {}
+      overrides: {},
+      orderSchedule: null
     };
 
     function getConfiguredUrl() {
@@ -1011,9 +1098,12 @@
       state.orders = (data.orders || []).map(normalizeOrder);
       state.logs = data.logs || [];
       state.overrides = data.overrides || {};
+      if (data.orderSchedule && typeof data.orderSchedule === "object") {
+        state.orderSchedule = data.orderSchedule;
+      }
       try {
         sessionStorage.setItem("santodia_admin_session_cache", JSON.stringify({
-          orders: state.orders, logs: state.logs, overrides: state.overrides
+          orders: state.orders, logs: state.logs, overrides: state.overrides, orderSchedule: state.orderSchedule
         }));
       } catch (_) {}
     }
@@ -1023,6 +1113,11 @@
       state.orders = localOrders.map(normalizeOrder);
       state.logs = JSON.parse(localStorage.getItem("santodia_logs_local") || "[]");
       state.overrides = JSON.parse(localStorage.getItem("santodia_overrides_local") || "{}");
+      try {
+        state.orderSchedule = JSON.parse(localStorage.getItem("santodia_order_schedule_local") || "null");
+      } catch (_) {
+        state.orderSchedule = null;
+      }
     }
 
     async function loadAllData() {
@@ -1056,6 +1151,7 @@
       renderOrders();
       renderMenu();
       renderLogs();
+      if (typeof renderScheduleConfig === 'function') renderScheduleConfig();
       if (typeof renderThermometerOverview === 'function') renderThermometerOverview();
       if (typeof renderMarketing === 'function') renderMarketing();
     }
@@ -1904,6 +2000,190 @@
       showAlert("dashAlert", `✅ ${ids.length} sabor(es) atualizado(s) para ${fmtMoney(price)} (${size}) no Cardápio Online!`, "ok");
     }
 
+    const SCHED_DAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+    function getActiveScheduleBase() {
+      const cfg = window.SANTO_DIA_CONFIG || {};
+      const src = state.orderSchedule || cfg.ORDER_SCHEDULE_RESTRICTIONS || {};
+      const weekly = src.weekly && typeof src.weekly === "object" ? src.weekly : {};
+      const rawDays = weekly.days && typeof weekly.days === "object" ? weekly.days : {};
+      const days = {};
+      for (let i = 0; i < 7; i++) {
+        const d = rawDays[i] || rawDays[String(i)] || {};
+        days[i] = {
+          active: d.active !== undefined ? Boolean(d.active) : (i >= 1 && i <= 6),
+          start: d.start || "09:00",
+          end: d.end || (i === 6 ? "14:00" : "18:00")
+        };
+      }
+      return {
+        enabled: src.enabled !== false,
+        windows: Array.isArray(src.windows) ? src.windows : [],
+        upcomingNotices: Array.isArray(src.upcomingNotices) ? src.upcomingNotices : [],
+        weekly: {
+          enabled: Boolean(weekly.enabled),
+          days,
+          closedTitle: weekly.closedTitle || "Fora do Horário de Encomendas",
+          closedMessage: weekly.closedMessage || "No momento estamos fora do nosso horário de recebimento de encomendas. Em caso de dúvidas, fale conosco no WhatsApp."
+        }
+      };
+    }
+
+    function isoToLocalInput(isoStr) {
+      if (!isoStr) return "";
+      const m = String(isoStr).match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/);
+      return m ? m[1] : "";
+    }
+
+    function localInputToSaoPauloIso(val) {
+      const v = String(val || "").trim();
+      if (!v) return null;
+      return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? `${v}:00-03:00` : v;
+    }
+
+    function addScheduleWindowRow(win = {}) {
+      const list = document.getElementById("schedWindowsList");
+      if (!list) return;
+      const row = document.createElement("div");
+      row.className = "sched-window-row";
+      row.innerHTML = `
+        <div class="field" style="margin:0;">
+          <label>Início do bloqueio</label>
+          <input type="datetime-local" class="sw-start" value="${escapeAttr(isoToLocalInput(win.start))}">
+        </div>
+        <div class="field" style="margin:0;">
+          <label>Retorno (opcional)</label>
+          <input type="datetime-local" class="sw-end" value="${escapeAttr(isoToLocalInput(win.end))}">
+        </div>
+        <div class="field" style="margin:0;">
+          <label>Título do aviso</label>
+          <input type="text" class="sw-title" placeholder="Ex: Encomendas de Natal Encerradas" value="${escapeAttr(win.title || "")}">
+        </div>
+        <button class="btn btn-sm" type="button" title="Remover período" onclick="this.closest('.sched-window-row').remove()">✕</button>
+        <div class="field" style="margin:0;grid-column:1 / -1;">
+          <label>Mensagem exibida ao cliente</label>
+          <input type="text" class="sw-message" placeholder="Explique quando voltam as encomendas..." value="${escapeAttr(win.message || "")}">
+        </div>
+      `;
+      list.appendChild(row);
+    }
+
+    function escapeAttr(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function renderScheduleConfig() {
+      const enabledEl = document.getElementById("schedEnabled");
+      const listEl = document.getElementById("schedWindowsList");
+      const weeklyEl = document.getElementById("schedWeeklyEnabled");
+      const daysEl = document.getElementById("schedDaysGrid");
+      const wTitleEl = document.getElementById("schedWeeklyTitle");
+      const wMsgEl = document.getElementById("schedWeeklyMsg");
+      if (!enabledEl || !listEl || !weeklyEl || !daysEl) return;
+
+      const base = getActiveScheduleBase();
+      enabledEl.checked = base.enabled;
+      weeklyEl.checked = base.weekly.enabled;
+      if (wTitleEl) wTitleEl.value = base.weekly.closedTitle;
+      if (wMsgEl) wMsgEl.value = base.weekly.closedMessage;
+
+      listEl.innerHTML = "";
+      base.windows.forEach(w => addScheduleWindowRow(w));
+
+      daysEl.innerHTML = "";
+      for (let i = 0; i < 7; i++) {
+        const d = base.weekly.days[i];
+        const row = document.createElement("div");
+        row.className = "sched-day-row";
+        row.dataset.day = String(i);
+        row.innerHTML = `
+          <label><input type="checkbox" class="sd-active" ${d.active ? "checked" : ""}> ${SCHED_DAY_LABELS[i]}</label>
+          <input type="time" class="sd-start" value="${escapeAttr(d.start)}">
+          <span>às</span>
+          <input type="time" class="sd-end" value="${escapeAttr(d.end)}">
+        `;
+        daysEl.appendChild(row);
+      }
+    }
+
+    async function saveOrderSchedule() {
+      const base = getActiveScheduleBase();
+      const statusEl = document.getElementById("schedSaveStatus");
+      const windows = [];
+      document.querySelectorAll("#schedWindowsList .sched-window-row").forEach(row => {
+        const start = localInputToSaoPauloIso(row.querySelector(".sw-start")?.value);
+        const end = localInputToSaoPauloIso(row.querySelector(".sw-end")?.value);
+        const title = (row.querySelector(".sw-title")?.value || "").trim() || "Encomendas Pausadas";
+        const message = (row.querySelector(".sw-message")?.value || "").trim();
+        if (start) {
+          windows.push({ start, end, title, shortBanner: title + (message ? " — " + message.slice(0, 110) : ""), message });
+        }
+      });
+
+      const days = {};
+      document.querySelectorAll("#schedDaysGrid .sched-day-row").forEach(row => {
+        const i = row.dataset.day;
+        days[i] = {
+          active: Boolean(row.querySelector(".sd-active")?.checked),
+          start: row.querySelector(".sd-start")?.value || "09:00",
+          end: row.querySelector(".sd-end")?.value || "18:00"
+        };
+      });
+
+      const schedule = {
+        enabled: Boolean(document.getElementById("schedEnabled")?.checked),
+        windows,
+        upcomingNotices: base.upcomingNotices || [],
+        weekly: {
+          enabled: Boolean(document.getElementById("schedWeeklyEnabled")?.checked),
+          days,
+          closedTitle: (document.getElementById("schedWeeklyTitle")?.value || "").trim() || "Fora do Horário de Encomendas",
+          closedMessage: (document.getElementById("schedWeeklyMsg")?.value || "").trim() || "No momento estamos fora do nosso horário de recebimento de encomendas."
+        }
+      };
+
+      if (state.scriptUrl) {
+        if (statusEl) statusEl.textContent = "Salvando na nuvem...";
+        try {
+          const res = await apiPost({ action: "saveOrderSchedule", pin: state.pin, schedule });
+          if (!res.ok) {
+            const errMsg = res.error || "Erro ao salvar horários.";
+            if (errMsg.toLowerCase().includes("desconhecida")) {
+              showAlert("dashAlert", "Publique o arquivo google-apps-script/Code.gs atualizado no Google Apps Script (mantendo a mesma URL /exec) para salvar horários na nuvem.", "err");
+            } else {
+              showAlert("dashAlert", errMsg, "err");
+            }
+            if (statusEl) statusEl.textContent = "";
+            return;
+          }
+          state.orderSchedule = res.orderSchedule || schedule;
+          try {
+            const cached = JSON.parse(sessionStorage.getItem("santodia_admin_session_cache") || "{}");
+            cached.orderSchedule = state.orderSchedule;
+            sessionStorage.setItem("santodia_admin_session_cache", JSON.stringify(cached));
+          } catch (_) {}
+          if (statusEl) statusEl.textContent = "Salvo e publicado no cardápio!";
+          showAlert("dashAlert", "Horários e restrições atualizados no cardápio online!", "ok");
+          await loadAllData();
+        } catch (e) {
+          if (statusEl) statusEl.textContent = "";
+          showAlert("dashAlert", "Erro de rede ao salvar horários.", "err");
+        }
+      } else {
+        state.orderSchedule = schedule;
+        try { localStorage.setItem("santodia_order_schedule_local", JSON.stringify(schedule)); } catch (_) {}
+        addLocalLog("Admin", "HORARIOS_ALTERADOS", "Configuracao", "ORDER_SCHEDULE", `Ativo=${schedule.enabled} | Periodos=${schedule.windows.length} | Semanal=${schedule.weekly.enabled}`);
+        if (statusEl) statusEl.textContent = "Salvo localmente.";
+        showAlert("dashAlert", "Horários salvos no modo local.", "ok");
+        loadLocalData();
+        renderAll();
+      }
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
       state.scriptUrl = getConfiguredUrl();
       document.getElementById("urlLoginInput").value = state.scriptUrl;
@@ -1929,6 +2209,7 @@
             state.orders = parsed.orders || [];
             state.logs = parsed.logs || [];
             state.overrides = parsed.overrides || {};
+            state.orderSchedule = parsed.orderSchedule || null;
           }
           document.getElementById("loginView").style.display = "none";
           document.getElementById("dashView").style.display = "block";

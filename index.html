@@ -597,6 +597,53 @@
       display: block;
     }
 
+    .schedule-banner {
+      display: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      text-align: center;
+      font-weight: 500;
+    }
+    .schedule-banner.visible { display: block; }
+    .schedule-banner.is-info {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+    }
+    .schedule-banner.is-closed {
+      background: #fef2f2;
+      border: 1px solid #dc2626;
+      color: #991b1b;
+    }
+    .schedule-cart-notice {
+      display: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    .schedule-cart-notice.visible { display: block; }
+    .schedule-cart-notice.is-info {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+    }
+    .schedule-cart-notice.is-closed {
+      background: #fef2f2;
+      border: 1px solid #dc2626;
+      color: #991b1b;
+    }
+    .btn-add.is-closed {
+      background: #9ca3af;
+    }
+    .btn-add.is-closed:hover {
+      background: #6b7280;
+    }
+
     /* FLOATING WHATSAPP CHAT BUTTON */
     .wa-float-btn {
       position: fixed;
@@ -910,6 +957,11 @@
     .btn-whatsapp-order:hover {
       background: #1ebc59;
     }
+    .btn-whatsapp-order:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
 
     /* EMPTY CART */
     .empty-cart-msg {
@@ -964,6 +1016,8 @@
   </header>
 
   <main class="container">
+    <div id="scheduleBanner" class="schedule-banner" role="status" aria-live="polite"></div>
+
     <!-- FILTERS -->
     <div class="filters">
       <button class="filter-btn active" data-category="all">Todas as Tortas</button>
@@ -1016,6 +1070,7 @@
       </div>
 
       <div class="modal-body">
+        <div id="cartScheduleNotice" class="schedule-cart-notice" role="alert"></div>
         <div id="cartItemsList"></div>
 
         <div id="checkoutFormWrap" style="display: none; margin-top: 24px; border-top: 1px solid var(--border); padding-top: 18px;">
@@ -1079,7 +1134,7 @@
           <span>Total da Encomenda:</span>
           <span class="modal-total-val" id="modalTotalVal">R$ 0,00</span>
         </div>
-        <button class="btn-whatsapp-order" onclick="sendOrderToWhatsApp()">
+        <button class="btn-whatsapp-order" id="btnSendOrder" onclick="sendOrderToWhatsApp()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
           Finalizar Encomenda no WhatsApp
         </button>
@@ -1120,7 +1175,24 @@
     </div>
   </div>
 
-  <script src="config.js"></script>
+  <!-- MODAL AVISO DE HORÁRIO / ENCOMENDAS PAUSADAS -->
+  <div class="modal-overlay" id="scheduleClosedModal" onclick="if(event.target===this)closeScheduleClosedModal()">
+    <div class="modal-content" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="scheduleClosedTitle">Encomendas Pausadas</h3>
+        <button class="modal-close" onclick="closeScheduleClosedModal()">&times;</button>
+      </div>
+      <div class="modal-body" style="font-size:0.9rem;line-height:1.55;color:var(--text);">
+        <p id="scheduleClosedMessage" style="margin-bottom:16px;"></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
+          <a class="btn-add" style="background:#25d366;text-decoration:none;" href="https://wa.me/5514998026859?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20uma%20d%C3%BAvida%20sobre%20minha%20encomenda." target="_blank" rel="noopener">Falar no WhatsApp</a>
+          <button class="btn-add" style="background:var(--primary);" onclick="closeScheduleClosedModal()">Entendi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js?v=20261223"></script>
   <script>
     const CFG = window.SANTO_DIA_CONFIG || {};
     const WHATSAPP_NUMBER = CFG.WHATSAPP_NUMBER || "5514998026859";
@@ -1322,6 +1394,200 @@
 
     let cart = [];
     const selectedSizes = {};
+    let runtimeOrderSchedule = null;
+
+    const DEFAULT_SCHEDULE_RESTRICTIONS = {
+      enabled: true,
+      windows: [
+        {
+          start: "2026-12-23T12:00:00-03:00",
+          end: "2026-12-28T09:00:00-03:00",
+          title: "Encomendas de Natal Encerradas",
+          shortBanner: "🎄 Encomendas para o Natal encerradas por alta demanda. Voltamos dia 28/12 às 09h00!",
+          message: "Devido à alta demanda, encerramos as encomendas para o Natal hoje (23/12) às 12h00. Voltamos a aceitar encomendas no dia 28/12 às 09h00 (até 30/12 às 12h00)."
+        },
+        {
+          start: "2026-12-30T12:00:00-03:00",
+          end: null,
+          title: "Encomendas de Ano Novo Encerradas",
+          shortBanner: "✨ Encomendas para o Ano Novo encerradas por alta demanda. Em breve divulgaremos o retorno!",
+          message: "Devido à alta demanda, encerramos as encomendas para o Ano Novo no dia 30/12 às 12h00. Em breve divulgaremos a data de retorno. Em caso de dúvidas sobre pedidos já confirmados, fale conosco no WhatsApp."
+        }
+      ],
+      upcomingNotices: [
+        {
+          start: null,
+          end: "2026-12-23T12:00:00-03:00",
+          message: "🎄 Atenção: devido à alta demanda, as encomendas para o Natal encerram hoje (23/12) às 12h00 e retornam dia 28/12 às 09h00."
+        },
+        {
+          start: "2026-12-28T09:00:00-03:00",
+          end: "2026-12-30T12:00:00-03:00",
+          message: "✨ Atenção: devido à alta demanda, as encomendas para o Ano Novo encerram dia 30/12 às 12h00."
+        }
+      ],
+      weekly: {
+        enabled: false,
+        days: {
+          0: { active: false, start: "09:00", end: "12:00" },
+          1: { active: true,  start: "09:00", end: "18:00" },
+          2: { active: true,  start: "09:00", end: "18:00" },
+          3: { active: true,  start: "09:00", end: "18:00" },
+          4: { active: true,  start: "09:00", end: "18:00" },
+          5: { active: true,  start: "09:00", end: "18:00" },
+          6: { active: true,  start: "09:00", end: "14:00" }
+        },
+        closedTitle: "Fora do Horário de Encomendas",
+        closedMessage: "No momento estamos fora do nosso horário de recebimento de encomendas. Em caso de dúvidas, fale conosco no WhatsApp."
+      }
+    };
+
+    function getSaoPauloWeekdayAndTime(dateObj) {
+      const wdMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      try {
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: "America/Sao_Paulo",
+          weekday: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        }).formatToParts(dateObj);
+        const wd = parts.find(p => p.type === "weekday")?.value;
+        let hr = parts.find(p => p.type === "hour")?.value || "00";
+        const mn = parts.find(p => p.type === "minute")?.value || "00";
+        if (hr === "24") hr = "00";
+        return { dayIndex: wdMap[wd] ?? dateObj.getDay(), hhmm: `${hr}:${mn}` };
+      } catch (_) {
+        const sp = new Date(dateObj.getTime() - 3 * 60 * 60 * 1000);
+        const pad = n => String(n).padStart(2, "0");
+        return {
+          dayIndex: sp.getUTCDay(),
+          hhmm: `${pad(sp.getUTCHours())}:${pad(sp.getUTCMinutes())}`
+        };
+      }
+    }
+
+    function getOrderScheduleState(nowDate = new Date()) {
+      const cfg = runtimeOrderSchedule || CFG.ORDER_SCHEDULE_RESTRICTIONS || DEFAULT_SCHEDULE_RESTRICTIONS;
+      if (!cfg || cfg.enabled === false) return { closed: false, notice: null };
+
+      const now = nowDate.getTime();
+      const windows = Array.isArray(cfg.windows) ? cfg.windows : [];
+      for (const w of windows) {
+        if (!w || !w.start) continue;
+        const startMs = Date.parse(w.start);
+        const endMs = w.end ? Date.parse(w.end) : null;
+        if (isNaN(startMs)) continue;
+        if (now >= startMs && (endMs === null || isNaN(endMs) || now < endMs)) {
+          return {
+            closed: true,
+            title: w.title || "Encomendas Pausadas",
+            message: w.message || "No momento não estamos recebendo novas encomendas.",
+            shortBanner: w.shortBanner || w.message || "Encomendas temporariamente pausadas."
+          };
+        }
+      }
+
+      if (cfg.weekly && cfg.weekly.enabled === true && cfg.weekly.days) {
+        const { dayIndex, hhmm } = getSaoPauloWeekdayAndTime(nowDate);
+        const d = cfg.weekly.days[dayIndex] || cfg.weekly.days[String(dayIndex)];
+        const isClosed = !d || !d.active || (d.start && hhmm < d.start) || (d.end && hhmm >= d.end);
+        if (isClosed) {
+          const dayNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+          const activeList = [];
+          for (let i = 0; i < 7; i++) {
+            const di = cfg.weekly.days[i] || cfg.weekly.days[String(i)];
+            if (di && di.active) activeList.push(`${dayNames[i]} (${di.start || "00:00"}–${di.end || "23:59"})`);
+          }
+          const resumo = activeList.length ? ` Horários de atendimento: ${activeList.join(", ")}.` : "";
+          const baseMsg = cfg.weekly.closedMessage || "No momento estamos fora do nosso horário de recebimento de encomendas.";
+          return {
+            closed: true,
+            title: cfg.weekly.closedTitle || "Fora do Horário de Encomendas",
+            message: baseMsg + resumo,
+            shortBanner: `⏰ ${cfg.weekly.closedTitle || "Fora do horário de encomendas"}.${resumo}`
+          };
+        }
+      }
+
+      const notices = Array.isArray(cfg.upcomingNotices) ? cfg.upcomingNotices : [];
+      for (const n of notices) {
+        if (!n || !n.message) continue;
+        const startMs = n.start ? Date.parse(n.start) : null;
+        const endMs = n.end ? Date.parse(n.end) : null;
+        const afterStart = startMs === null || isNaN(startMs) || now >= startMs;
+        const beforeEnd = endMs === null || isNaN(endMs) || now < endMs;
+        if (afterStart && beforeEnd) {
+          return { closed: false, notice: n.message };
+        }
+      }
+
+      return { closed: false, notice: null };
+    }
+
+    function openScheduleClosedModal(state) {
+      const modal = document.getElementById("scheduleClosedModal");
+      const titleEl = document.getElementById("scheduleClosedTitle");
+      const msgEl = document.getElementById("scheduleClosedMessage");
+      if (!modal || !titleEl || !msgEl) {
+        alert((state && state.message) || "No momento as encomendas estão encerradas.");
+        return;
+      }
+      titleEl.textContent = (state && state.title) || "Encomendas Pausadas";
+      msgEl.textContent = (state && state.message) || "No momento não estamos recebendo novas encomendas.";
+      modal.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeScheduleClosedModal() {
+      const modal = document.getElementById("scheduleClosedModal");
+      if (modal) modal.classList.remove("open");
+      if (!document.getElementById("cartModal")?.classList.contains("open")) {
+        document.body.style.overflow = "auto";
+      }
+    }
+
+    function applyScheduleRestrictionUI() {
+      const sched = getOrderScheduleState();
+      const banner = document.getElementById("scheduleBanner");
+      const cartNotice = document.getElementById("cartScheduleNotice");
+      const sendBtn = document.getElementById("btnSendOrder");
+
+      if (banner) {
+        if (sched.closed) {
+          banner.className = "schedule-banner visible is-closed";
+          banner.textContent = sched.shortBanner || sched.message;
+        } else if (sched.notice) {
+          banner.className = "schedule-banner visible is-info";
+          banner.textContent = sched.notice;
+        } else {
+          banner.className = "schedule-banner";
+          banner.textContent = "";
+        }
+      }
+
+      if (cartNotice) {
+        if (sched.closed) {
+          cartNotice.className = "schedule-cart-notice visible is-closed";
+          cartNotice.textContent = sched.message;
+        } else if (sched.notice) {
+          cartNotice.className = "schedule-cart-notice visible is-info";
+          cartNotice.textContent = sched.notice;
+        } else {
+          cartNotice.className = "schedule-cart-notice";
+          cartNotice.textContent = "";
+        }
+      }
+
+      document.querySelectorAll("#productGrid .btn-add").forEach(btn => {
+        btn.classList.toggle("is-closed", Boolean(sched.closed));
+      });
+
+      if (sendBtn) {
+        sendBtn.disabled = Boolean(sched.closed);
+        sendBtn.title = sched.closed ? (sched.title || "Encomendas pausadas") : "";
+      }
+    }
 
     function openPrivacyModal() {
       document.getElementById("privacyModal").classList.add("open");
@@ -1355,6 +1621,8 @@
       captureTrafficOrigin();
       initLgpdConsent();
       renderProducts();
+      applyScheduleRestrictionUI();
+      setInterval(applyScheduleRestrictionUI, 15000);
       setupFilters();
       setupSearch();
       await loadMenuOverrides();
@@ -1366,19 +1634,25 @@
       try {
         const res = await fetch(`${url}?action=getMenuOverrides`, { method: "GET" });
         const data = await res.json();
-        if (data && data.ok && data.overrides) {
-          products.forEach(p => {
-            const ov = data.overrides[p.id];
-            if (!ov) return;
-            p.paused = (ov.ativo === false);
-            if (ov.Peq !== undefined) p.prices.Peq = ov.Peq;
-            if (ov.Med !== undefined) p.prices.Med = ov.Med;
-            if (ov.Gde !== undefined) p.prices.Gde = ov.Gde;
-          });
-          const activeBtn = document.querySelector(".filter-btn.active");
-          const cat = activeBtn ? activeBtn.getAttribute("data-category") : "all";
-          const q = document.getElementById("searchInput").value || "";
-          renderProducts(cat, q);
+        if (data && data.ok) {
+          if (data.orderSchedule && typeof data.orderSchedule === "object") {
+            runtimeOrderSchedule = data.orderSchedule;
+            applyScheduleRestrictionUI();
+          }
+          if (data.overrides) {
+            products.forEach(p => {
+              const ov = data.overrides[p.id];
+              if (!ov) return;
+              p.paused = (ov.ativo === false);
+              if (ov.Peq !== undefined) p.prices.Peq = ov.Peq;
+              if (ov.Med !== undefined) p.prices.Med = ov.Med;
+              if (ov.Gde !== undefined) p.prices.Gde = ov.Gde;
+            });
+            const activeBtn = document.querySelector(".filter-btn.active");
+            const cat = activeBtn ? activeBtn.getAttribute("data-category") : "all";
+            const q = document.getElementById("searchInput").value || "";
+            renderProducts(cat, q);
+          }
         }
       } catch (_) {}
     }
@@ -1438,7 +1712,7 @@
                 <span class="price-label">Valor:</span>
                 <span class="price-value" id="price-${p.id}">R$ ${currentPrice.toFixed(2).replace('.', ',')}</span>
               </div>
-              <button class="btn-add" onclick="addToCart('${p.id}')">
+              <button class="btn-add${getOrderScheduleState().closed ? ' is-closed' : ''}" onclick="addToCart('${p.id}')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
                 Adicionar
               </button>
@@ -1470,6 +1744,13 @@
     }
 
     function addToCart(productId) {
+      const sched = getOrderScheduleState();
+      if (sched.closed) {
+        applyScheduleRestrictionUI();
+        openScheduleClosedModal(sched);
+        return;
+      }
+
       const p = products.find(item => item.id === productId);
       const size = selectedSizes[productId];
       const price = p.prices[size];
@@ -1571,6 +1852,7 @@
       list.innerHTML = html;
       document.getElementById("modalTotalVal").innerText = `R$ ${total.toFixed(2).replace('.', ',')}`;
       updateOrderDateConstraints(true);
+      applyScheduleRestrictionUI();
     }
 
     function cartHasSweetPie() {
@@ -1653,6 +1935,13 @@
     }
 
     function sendOrderToWhatsApp() {
+      const sched = getOrderScheduleState();
+      if (sched.closed) {
+        applyScheduleRestrictionUI();
+        openScheduleClosedModal(sched);
+        return;
+      }
+
       const name = sanitizeInput(document.getElementById("clientName").value);
       const phone = sanitizeInput(document.getElementById("clientPhone").value);
       const deliveryType = document.getElementById("deliveryType").value;
