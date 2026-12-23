@@ -20,27 +20,27 @@ window.SANTO_DIA_CONFIG = {
         start: "2026-12-23T12:00:00-03:00",
         end: "2026-12-28T09:00:00-03:00",
         title: "Encomendas de Natal Encerradas",
-        shortBanner: "🎄 Encomendas para o Natal encerradas por alta demanda. Voltamos dia 28/12 às 09h00!",
-        message: "Devido à alta demanda, encerramos as encomendas para o Natal hoje (23/12) às 12h00. Voltamos a aceitar encomendas no dia 28/12 às 09h00 (até 30/12 às 12h00)."
+        shortBanner: "🎄 Encomendas para o Natal encerradas por alta demanda — retornam no período de 28/12 - 09h00 a 30/12 - 10h!",
+        message: "Devido à alta demanda, encerramos as encomendas para o Natal hoje (23/12) às 12h00, e retornam no período de 28/12 - 09h00 a 30/12 - 10h."
       },
       {
-        start: "2026-12-30T12:00:00-03:00",
+        start: "2026-12-30T10:00:00-03:00",
         end: null,
         title: "Encomendas de Ano Novo Encerradas",
         shortBanner: "✨ Encomendas para o Ano Novo encerradas por alta demanda. Em breve divulgaremos o retorno!",
-        message: "Devido à alta demanda, encerramos as encomendas para o Ano Novo no dia 30/12 às 12h00. Em breve divulgaremos a data de retorno. Em caso de dúvidas sobre pedidos já confirmados, fale conosco no WhatsApp."
+        message: "Devido à alta demanda, encerramos as encomendas para o Ano Novo no dia 30/12 às 10h00. Em breve divulgaremos a data de retorno. Em caso de dúvidas sobre pedidos já confirmados, fale conosco no WhatsApp."
       }
     ],
     upcomingNotices: [
       {
         start: null,
         end: "2026-12-23T12:00:00-03:00",
-        message: "🎄 Atenção: devido à alta demanda, as encomendas para o Natal encerram hoje (23/12) às 12h00 e retornam dia 28/12 às 09h00."
+        message: "🎄 Atenção: devido à alta demanda, as encomendas para o Natal encerram hoje (23/12) às 12h00 e retornam no período de 28/12 - 09h00 a 30/12 - 10h."
       },
       {
         start: "2026-12-28T09:00:00-03:00",
-        end: "2026-12-30T12:00:00-03:00",
-        message: "✨ Atenção: devido à alta demanda, as encomendas para o Ano Novo encerram dia 30/12 às 12h00."
+        end: "2026-12-30T10:00:00-03:00",
+        message: "✨ Atenção: devido à alta demanda, as encomendas para o Ano Novo encerram dia 30/12 às 10h00."
       }
     ],
     weekly: {
