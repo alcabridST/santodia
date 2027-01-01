@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "Encomenda registrada pelo cardápio público ou manualmente pelo painel administrativo.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 40, "pattern": "^[A-Za-z0-9_-]{3,40}$" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "maxLength": 30 },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "clientPhone": { "type": "string", "maxLength": 40 },
+        "deliveryType": { "type": "string", "maxLength": 20 },
+        "clientAddress": { "type": "string", "maxLength": 300 },
+        "orderDate": { "type": "string", "maxLength": 20 },
+        "orderTime": { "type": "string", "maxLength": 10 },
+        "paymentMethod": { "type": "string", "maxLength": 40 },
+        "items": { "type": "array", "description": "Lista de itens do pedido." },
+        "itemsSummary": { "type": "string", "maxLength": 1500 },
+        "total": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "origin": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "createdAt", "status", "clientName", "clientPhone", "deliveryType", "orderDate", "total"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Registro de auditoria de pedidos, alterações de cardápio, configurações, backups e sincronizações com o Google Sheets.",
+      "type": "object",
+      "properties": {
+        "timestamp": { "type": "string", "maxLength": 40 },
+        "actor": { "type": "string", "maxLength": 120 },
+        "action": { "type": "string", "maxLength": 80 },
+        "entity": { "type": "string", "maxLength": 80 },
+        "entityId": { "type": "string", "maxLength": 80 },
+        "details": { "type": "string", "maxLength": 2000 }
+      },
+      "required": ["timestamp", "actor", "action", "entity"]
+    },
+    "Setting": {
+      "title": "Setting",
+      "description": "Documentos de configuração do sistema: menuOverrides, orderSchedule, precRecipes, marketing e sheetsMirror.",
+      "type": "object",
+      "properties": {
+        "overrides": { "type": "object" },
+        "enabled": { "type": "boolean" },
+        "windows": { "type": "array" },
+        "upcomingNotices": { "type": "array" },
+        "weekly": { "type": "object" },
+        "recipes": { "type": "array" },
+        "adsSpend": { "type": "number" },
+        "lastSyncAt": { "type": "string", "maxLength": 40 },
+        "lastSyncOk": { "type": "boolean" },
+        "lastSyncAction": { "type": "string", "maxLength": 80 },
+        "lastSyncError": { "type": "string", "maxLength": 500 },
+        "lastSyncDurationMs": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "updatedBy": { "type": "string", "maxLength": 120 }
+      }
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Pedidos criados via API pública ou painel admin (escrita exclusiva via backend Admin SDK)."
+    },
+    "/logs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Histórico de auditoria e logs do espelho Google Sheets (escrita exclusiva via backend Admin SDK)."
+    },
+    "/settings/{settingId}": {
+      "schema": "Setting",
+      "description": "Configurações persistidas: menuOverrides, orderSchedule, precRecipes, marketing e sheetsMirror (escrita exclusiva via backend Admin SDK)."
+    }
+  }
+}

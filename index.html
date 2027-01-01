@@ -6,11 +6,10 @@
   <title>Santo Dia - Tortas Artesanais | Cardápio & Encomendas</title>
   <meta name="description" content="Tortas doces e salgadas artesanais com amor em cada pedaço. Faça sua encomenda direta pelo WhatsApp.">
   <!-- HEADERS & POLÍTICAS DE SEGURANÇA (Checklist Geraldo Alvês #03, #48, #54, #57) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.google-analytics.com https://analytics.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.com.br https://www.facebook.com https://connect.facebook.net; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net; frame-src 'self' https://www.googletagmanager.com https://td.doubleclick.net;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.com.br https://www.facebook.com https://connect.facebook.net; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net; frame-src 'self' https://www.googletagmanager.com https://td.doubleclick.net;">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <!-- Proteção Anti-Clickjacking (#48, #55) -->
-  <script>if(window.top!==window.self){try{window.top.location=window.self.location;}catch(e){document.documentElement.style.display='none';}}</script>
+  <!-- Prévia em iframe permitida para evitar tela em branco em ambientes incorporados -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,400;1,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Shrikhand&display=swap" rel="stylesheet">
@@ -1192,13 +1191,10 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261223b"></script>
+  <script src="config.js?v=20261229a"></script>
   <script>
     const CFG = window.SANTO_DIA_CONFIG || {};
     const WHATSAPP_NUMBER = CFG.WHATSAPP_NUMBER || "5514998026859";
-    function getAppsScriptUrl() {
-      return (CFG.APPS_SCRIPT_URL || localStorage.getItem("santodia_apps_script_url") || "").trim();
-    }
 
     // === GOOGLE ADS & ATRIBUIÇÃO DE ORIGEM (UTM / gclid / Instagram) ===
     function initGoogleAds() {
@@ -1629,10 +1625,8 @@
     }
 
     async function loadMenuOverrides() {
-      const url = getAppsScriptUrl();
-      if (!url) return;
       try {
-        const res = await fetch(`${url}?action=getMenuOverrides`, { method: "GET" });
+        const res = await fetch("/api/menu-overrides", { method: "GET" });
         const data = await res.json();
         if (data && data.ok) {
           if (data.orderSchedule && typeof data.orderSchedule === "object") {
@@ -2013,7 +2007,7 @@
 
       const now = new Date();
       const pad = n => String(n).padStart(2, "0");
-      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const rand = (window.crypto && window.crypto.getRandomValues ? Array.from(window.crypto.getRandomValues(new Uint8Array(4))).map(b => b.toString(16).padStart(2, "0")).join("") : Math.random().toString(36).substring(2, 10)).toUpperCase();
       const orderId = `SD-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${rand}`;
 
       const orderRecord = {
@@ -2027,7 +2021,7 @@
         orderDate: orderDate,
         orderTime: orderTime,
         paymentMethod: paymentMethod,
-        items: cart.map(it => ({ id: it.id, name: it.name, size: sizeLabels[it.size] || it.size, qty: it.qty, price: it.price })),
+        items: cart.map(it => ({ id: it.id, name: it.name, sizeCode: it.size, size: sizeLabels[it.size] || it.size, qty: it.qty, price: it.price })),
         total: Number(total.toFixed(2)),
         notes: notes,
         origin: getTrafficOrigin()
@@ -2040,18 +2034,15 @@
         localStorage.setItem("santodia_orders_local", JSON.stringify(localOrders.slice(0, 300)));
       } catch (_) {}
 
-      // Envia para Google Sheets (Apps Script) sem atrasar o WhatsApp
-      const scriptUrl = getAppsScriptUrl();
-      if (scriptUrl) {
-        try {
-          fetch(scriptUrl, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action: "createOrder", order: orderRecord }),
-            keepalive: true
-          }).catch(() => {});
-        } catch (_) {}
-      }
+      // Envia para o backend (persiste no banco e espelha em segundo plano) sem atrasar o WhatsApp
+      try {
+        fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order: orderRecord }),
+          keepalive: true
+        }).catch(() => {});
+      } catch (_) {}
 
       let msg = `*NOVA ENCOMENDA - SANTO DIA TORTAS ARTESANAIS* 🥧\n`;
       msg += `*Pedido:* #${orderId}\n`;

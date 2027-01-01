@@ -1,0 +1,159 @@
+rules_version = '2';
+
+// ===============================================================
+// Santo Dia — Cloud Firestore Security Rules (Prototype)
+// Target database: santodia-db (Firestore Enterprise, named DB)
+// Architecture: Pure server-only data access via Express + Admin SDK
+// ===============================================================
+//
+// Neither index.html nor admin.html initializes the Firestore Web SDK.
+// The browser only uses Firebase Authentication (Google Sign-In in
+// admin.html) and calls Express /api/... routes with a Firebase ID token.
+// Every read/write performed by server.js and lib/sheetsMirror.js uses
+// firebase-admin/firestore, which bypasses these rules and enforces
+// authorization, revocation checks, rate limiting, and schema validation
+// in application code.
+//
+// Server-side hardening controls in Express / backend:
+//   - POST /api/orders and POST /api/admin/createOrder enforce .create()
+//     (HTTP 409 on document ID collision, preventing overwrites).
+//   - Per-route JSON body limits: 64kb public orders, 256kb admin routes,
+//     5mb backup import.
+//   - Per-IP sliding-window rate limiting on public orders (15 req / 10 min).
+//   - Finite numeric bounds and field sanitization via lib/catalog.js.
+//   - Admin authentication via verifyIdToken(token, true) with revocation
+//     checks, verified email, and ADMIN_EMAILS allowlist.
+//
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: /orders/{orderId}
+// Document ID: ^[A-Za-z0-9_-]{3,40}$ (generated as SD-YYYYMMDD-XXXX
+//              by server.js or validated on import)
+// Sensitivity: Contains customer PII (clientName, clientPhone,
+//              clientAddress).
+// Fields:
+//   - id: string (required, max 40, immutable) - Order ID matching doc ID
+//   - createdAt: string (required, max 40, immutable) - ISO 8601 creation time
+//   - status: string (required, max 30) - Enum: Novo, Confirmado,
+//             Em Produção, Entregue, Cancelado
+//   - clientName: string (required, max 120, PII) - Customer name
+//   - clientPhone: string (required, max 40, PII) - Customer phone/WhatsApp
+//   - deliveryType: string (required, max 20) - Retirada or Entrega
+//   - clientAddress: string (optional, max 300, PII) - Delivery address
+//   - orderDate: string (required, max 20) - Scheduled date (YYYY-MM-DD)
+//   - orderTime: string (optional, max 10) - Scheduled time (HH:MM or empty)
+//   - paymentMethod: string (optional, max 40) - PIX, Cartão na Entrega, Dinheiro
+//   - items: list (optional, max 50 maps) - Order line items
+//            { id, name, category?, sizeCode?, size, qty, price }
+//            with finite numeric bounds (qty 1..50 public / 1..100 manual &
+//            import; price 0..100000 manual & import)
+//   - itemsSummary: string (optional, max 1500) - Formatted item summary
+//   - total: number (required, finite, >= 0; server-recomputed for public
+//            orders; <= 100000 manual, <= 1000000 import)
+//   - notes: string (optional, max 1000) - Customer/admin notes
+//   - origin: string (optional, max 80) - Order channel/origin label
+//   - updatedAt: string (optional, max 40) - ISO 8601 last status update time
+//
+// Collection: /logs/{logId}
+// Document ID: Firestore auto-ID (.add) or imp_<32-hex> (backup import)
+// Sensitivity: Contains operational audit records, admin actor emails,
+//              and customer names/order details in details strings.
+// Fields:
+//   - timestamp: string (required, max 40) - ISO 8601 event timestamp
+//   - actor: string (required, max 120) - User email, Cliente Web, or Espelho Sheets
+//   - action: string (required, max 80) - Action code (e.g., PEDIDO_CRIADO)
+//   - entity: string (required, max 80) - Entity label (e.g., Pedido, Produto)
+//   - entityId: string (optional, max 80) - Related document/entity ID
+//   - details: string (optional, max 2000) - Audit details summary
+//
+// Collection: /settings/{settingId}
+// Document IDs: menuOverrides, orderSchedule, precRecipes, marketing, sheetsMirror
+// Sensitivity: Internal business configuration, pricing recipes/margins,
+//              marketing spend, and Google Sheets mirror diagnostics.
+// Fields (vary by document ID):
+//   - menuOverrides:
+//       - overrides: map (product ID to { id, ativo, Peq, Med, Gde };
+//         prices finite 0..10000 or null)
+//       - updatedAt: string (max 40)
+//   - orderSchedule:
+//       - enabled: bool
+//       - windows: list (max 50 pause window objects)
+//       - upcomingNotices: list (max 30 notice objects)
+//       - weekly: map ({ enabled, days, closedTitle, closedMessage })
+//       - updatedAt: string (max 40)
+//   - precRecipes:
+//       - recipes: list (max 100 pricing recipe objects; max 100 ingredients,
+//         finite numeric bounds)
+//       - updatedAt: string (max 40)
+//   - marketing:
+//       - adsSpend: number (finite, >= 0, <= 10000000)
+//       - updatedAt: string (max 40)
+//   - sheetsMirror:
+//       - enabled: bool
+//       - lastSyncAt: string (max 40)
+//       - lastSyncOk: bool
+//       - lastSyncAction: string (max 80)
+//       - lastSyncError: string (max 500) or null
+//       - lastSyncDurationMs: number (finite, >= 0)
+//       - updatedAt: string (max 40)
+//       - updatedBy: string (max 120; written by lib/sheetsMirror.js on toggle)
+//
+// ===============================================================
+// Access Matrix
+// ===============================================================
+//
+// | Path                     | Unauth | Signed-in Client | Admin SDK (server.js) |
+// | ------------------------ | ------ | ---------------- | --------------------- |
+// | /orders/{orderId}        | DENY   | DENY             | full (bypasses rules) |
+// | /logs/{logId}            | DENY   | DENY             | full (bypasses rules) |
+// | /settings/{settingId}    | DENY   | DENY             | full (bypasses rules) |
+// | /{document=**} (other)   | DENY   | DENY             | full (bypasses rules) |
+//
+// Pure server-side Admin SDK model:
+// All client-SDK read and write operations are unconditionally denied
+// (`allow read, write: if false;`) across every collection and nested
+// path. Removing direct client-SDK admin read grants prevents stale access
+// if ADMIN_EMAILS is changed or revoked in Cloud Run and eliminates any
+// risk of `request.auth.token` evaluation errors.
+// Because zero client reads or writes are permitted, no client-side helper
+// or validator functions are required in this rules file; server-side
+// schema validation, range checks, and RBAC live in Express,
+// lib/catalog.js, and lib/sheetsMirror.js.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Collection Rules (Pure Server-Only Admin SDK Access)
+    // ===============================================================
+
+    // Customer orders (contains PII: name, phone, address).
+    // All reads and writes go exclusively through Express + Admin SDK.
+    match /orders/{orderId} {
+      allow read, write: if false;
+    }
+
+    // Operational audit logs and Google Sheets mirror logs (may contain
+    // admin emails and customer names in details).
+    // All reads and writes go exclusively through Express + Admin SDK.
+    match /logs/{logId} {
+      allow read, write: if false;
+    }
+
+    // System configuration documents: menuOverrides, orderSchedule,
+    // precRecipes, marketing, and sheetsMirror.
+    // All reads and writes go exclusively through Express + Admin SDK.
+    match /settings/{settingId} {
+      allow read, write: if false;
+    }
+
+    // Default deny for all other collections and nested subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

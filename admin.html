@@ -4,11 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Santo Dia — Área Admin (Pedidos, Logs & Backup)</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com;">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="robots" content="noindex, nofollow">
-  <!-- Proteção Anti-Clickjacking (#48, #55) -->
-  <script>if(window.top!==window.self){try{window.top.location=window.self.location;}catch(e){document.documentElement.style.display='none';}}</script>
+  <!-- Prévia em iframe permitida para evitar tela em branco em ambientes incorporados -->
   <style>
     :root {
       --primary: #8b3a1e;
@@ -73,6 +72,11 @@
     }
     .conn-pill.cloud { background: var(--ok-bg); color: var(--ok); }
     .conn-pill.local { background: var(--warn-bg); color: var(--warn); }
+    .conn-pill.err { background: var(--err-bg); color: var(--err); }
+    .admin-user-badge { font-size: 0.78rem; font-weight: 600; color: var(--muted); background: #faf5ef; border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px; }
+    .btn-google { width: 100%; justify-content: center; padding: 12px 16px; background: #fff; color: #1f2937; border: 1px solid #d1d5db; border-radius: 10px; font-size: 0.94rem; font-weight: 700; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .btn-google:hover { background: #f9fafb; border-color: #9ca3af; color: #111827; }
+    .btn-google:disabled { opacity: 0.65; cursor: not-allowed; }
     .topbar-actions {
       display: flex;
       align-items: center;
@@ -503,9 +507,10 @@
   <header class="topbar">
     <div class="topbar-brand">
       <h1>Santo Dia • Admin</h1>
-      <span id="connPill" class="conn-pill local">Modo Local</span>
+      <span id="connPill" class="conn-pill local">Verificando sessão...</span>
     </div>
     <div class="topbar-actions">
+      <span id="adminUserBadge" class="admin-user-badge" style="display:none;"></span>
       <a class="btn" href="index.html">← Voltar ao Cardápio</a>
       <button class="btn" id="btnRefresh" style="display:none;" onclick="loadAllData()">↻ Atualizar</button>
       <button class="btn btn-danger" id="btnLogout" style="display:none;" onclick="logout()">Sair</button>
@@ -519,17 +524,18 @@
 
     <div id="loginAlert" class="alert"></div>
 
-    <div class="field">
-      <label for="pinInput">PIN de Administrador</label>
-      <input type="password" id="pinInput" placeholder="Digite seu PIN (padrão inicial: santodia2026)" onkeydown="if(event.key==='Enter') login()">
-    </div>
-
-    <div class="field">
-      <label for="urlLoginInput">URL do Google Apps Script (opcional agora)</label>
-      <input type="url" id="urlLoginInput" placeholder="https://script.google.com/macros/s/.../exec">
-    </div>
-
-    <button class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;" onclick="login()">Entrar no Painel</button>
+    <button class="btn btn-google" id="btnGoogleLogin" type="button" onclick="loginWithGoogle()">
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
+        <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+        <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+        <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/>
+      </svg>
+      Entrar com Google
+    </button>
+    <p id="loginCheckingMsg" style="font-size:0.8rem;color:var(--muted);margin-top:12px;margin-bottom:0;text-align:center;display:none;">Verificando sessão...</p>
+    <a id="openInBrowserLink" class="btn" target="_blank" rel="noopener noreferrer" style="display:none;width:100%;justify-content:center;margin-top:12px;">Abrir no navegador para entrar com Google</a>
+    <p style="font-size:0.76rem;color:var(--muted);margin-top:14px;margin-bottom:0;text-align:center;">Acesso restrito ao e-mail de administrador autorizado.</p>
   </section>
 
   <!-- DASHBOARD VIEW -->
@@ -590,7 +596,7 @@
     <!-- TAB 2: CARDÁPIO -->
     <section id="tab-menu" class="panel">
       <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">
-        Pause sabores temporariamente ou atualize preços. Quando conectado ao Google Sheets, as alterações refletem automaticamente no cardápio público e ficam gravadas no Log de Alterações.
+        Pause sabores temporariamente ou atualize preços. As alterações refletem automaticamente no cardápio público e ficam gravadas no Log de Alterações.
       </p>
       <div class="menu-grid" id="menuGrid"></div>
     </section>
@@ -624,8 +630,12 @@
           <div class="prec-card">
             <h3>1. Receita & Rendimento</h3>
             <div class="grid-2">
-              <div class="field"><label>Nome da Torta</label><input id="pName" type="text" oninput="precCalc()"></div>
+              <div class="field"><label>Nome da Torta</label><input id="pName" type="text" oninput="precOnNameInput()"></div>
               <div class="field"><label>Rendimento (tortas por receita)</label><input id="pYield" type="number" min="1" step="1" value="1" oninput="precCalc()"></div>
+            </div>
+            <div class="grid-2" style="margin-top:10px;">
+              <div class="field"><label for="pProductId">Produto vinculado no cardápio</label><select id="pProductId" onchange="precOnLinkChange()"></select></div>
+              <div class="field"><label for="pRefSize">Tamanho de referência (Termômetro)</label><select id="pRefSize" onchange="precOnLinkChange()"><option value="">Automático (Med ≥3 / Gde &lt;3)</option><option value="Peq">Pequena</option><option value="Med">Média</option><option value="Gde">Grande</option></select></div>
             </div>
           </div>
 
@@ -722,7 +732,7 @@
       <div class="mkt-status-bar">
         <div>
           <strong style="color:var(--primary);font-size:0.98rem;">Integração Google Ads &amp; Rastreamento de Origem</strong>
-          <div id="mktAdsMeta" style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Verificando configuração em config.js...</div>
+          <div id="mktAdsMeta" style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Verificando configuração de medição...</div>
         </div>
         <span id="mktAdsPill" class="conn-pill local">● Aguardando ID Google Ads</span>
       </div>
@@ -875,28 +885,34 @@
 
         <div class="backup-card">
           <h3>Importar / Restaurar Backup (JSON)</h3>
-          <p>Restaure um arquivo <code>santodia-backup-*.json</code> salvo anteriormente no modo local para consulta e recuperação.</p>
+          <p>Importe um arquivo <code>santodia-backup-*.json</code> exportado da versão anterior (ou desta versão) diretamente para o histórico principal.</p>
           <input type="file" id="restoreFileInput" accept=".json" style="margin-bottom:10px; font-size:0.82rem;">
           <br>
-          <button class="btn" onclick="importJsonBackup()">⬆ Carregar Backup JSON</button>
+          <button class="btn" onclick="importJsonBackup()">⬆ Importar Backup JSON</button>
         </div>
 
-        <div class="backup-card">
-          <h3>Conexão Google Sheets (Apps Script)</h3>
-          <p>Cole a URL publicada do seu <code>Code.gs</code> (termina em <code>/exec</code>) para sincronizar pedidos de todos os celulares na nuvem.</p>
-          <div class="field">
-            <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/.../exec">
+        <div class="backup-card" style="grid-column: 1 / -1;">
+          <h3>Migrar Dados da Versão Antiga (Planilha + Navegador)</h3>
+          <p>Traga os preços/horários e pedidos da planilha Google Sheets diretamente para o painel novo, ou exporte as fichas de precificação e gasto de marketing salvos no navegador do site antigo.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-primary" type="button" id="btnSyncPublicSheets" onclick="syncFromSheets('publicOnly')">⬇ Importar Cardápio e Horários da Planilha</button>
+            <button class="btn" type="button" id="btnSyncAllSheets" onclick="syncFromSheets('all')">⬇ Importar Tudo da Planilha (Pedidos + Logs + Cardápio)</button>
+            <button class="btn" type="button" onclick="copyLegacyLocalStorageSnippet()">📋 Copiar comando (Precificação &amp; Marketing do site antigo)</button>
           </div>
-          <button class="btn btn-primary" onclick="saveScriptUrl()">Salvar e Testar Conexão</button>
         </div>
 
-        <div class="backup-card">
-          <h3>Segurança • Alterar PIN Admin</h3>
-          <p>Troque o PIN padrão (<code>santodia2026</code>) por uma senha própria. A alteração é gravada no Log de Auditoria.</p>
-          <div class="field">
-            <input type="password" id="newPinInput" placeholder="Novo PIN (mín. 4 caracteres)">
+        <div class="backup-card" style="grid-column: 1 / -1;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+            <h3 style="margin-bottom:0;">Espelho Paralelo • Google Sheets</h3>
+            <span id="mirrorStatusPill" class="conn-pill local">Aguardando leitura...</span>
           </div>
-          <button class="btn btn-primary" onclick="changeAdminPin()">Atualizar PIN</button>
+          <p>Mantém uma cópia assíncrona de segurança na planilha Google Sheets a cada alteração de pedido, cardápio ou horário, sem atrasar o atendimento.</p>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:0.88rem;margin-bottom:12px;cursor:pointer;">
+            <input type="checkbox" id="mirrorEnabledToggle" onchange="toggleSheetsMirror(this.checked)">
+            Espelhamento automático ativo
+          </label>
+          <div id="mirrorStatusDetails" style="font-size:0.82rem;color:var(--muted);background:#faf5ef;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;">Carregando status da última sincronização...</div>
+          <button class="btn btn-primary" type="button" id="btnTestMirror" onclick="testSheetsMirror()">Testar conexão com a planilha</button>
         </div>
       </div>
     </section>
@@ -935,7 +951,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261223b"></script>
+  <script src="config.js?v=20261229a"></script>
   <script>
     const BASE_PRODUCTS = [
       { id: "doce-maca", name: "Torta de Maçã", category: "Doce", prices: { Peq: 15, Med: 30, Gde: 60 } },
@@ -951,18 +967,17 @@
     ];
 
     let state = {
-      pin: "",
-      scriptUrl: "",
+      user: null,
       orders: [],
       logs: [],
       overrides: {},
-      orderSchedule: null
+      orderSchedule: null,
+      precRecipes: [],
+      marketing: { adsSpend: 0, updatedAt: null },
+      sheetsMirror: null
     };
-
-    function getConfiguredUrl() {
-      const cfg = window.SANTO_DIA_CONFIG || {};
-      return (localStorage.getItem("santodia_apps_script_url") || cfg.APPS_SCRIPT_URL || "").trim();
-    }
+    let mktSaveTimer = null;
+    let pricingInitialized = false;
 
     function showAlert(elId, msg, type = "info") {
       const el = document.getElementById(elId);
@@ -973,12 +988,77 @@
 
     function updateConnBadge() {
       const pill = document.getElementById("connPill");
-      if (state.scriptUrl) {
-        pill.className = "conn-pill cloud";
-        pill.textContent = "● Google Sheets Conectado";
-      } else {
+      if (!pill) return;
+      if (!state.user) {
         pill.className = "conn-pill local";
-        pill.textContent = "● Modo Local (sem Sheets)";
+        pill.textContent = "Não autenticado";
+        return;
+      }
+      const m = state.sheetsMirror;
+      if (!m || !m.configured) {
+        pill.className = "conn-pill local";
+        pill.textContent = "● Espelho Sheets não configurado";
+      } else if (!m.enabled) {
+        pill.className = "conn-pill local";
+        pill.textContent = "● Espelho Sheets pausado";
+      } else if (m.lastSyncOk === false) {
+        pill.className = "conn-pill err";
+        pill.textContent = "● Espelho Sheets c/ erro";
+      } else if (m.lastSyncOk === true) {
+        pill.className = "conn-pill cloud";
+        pill.textContent = "● Espelho Sheets OK";
+      } else {
+        pill.className = "conn-pill cloud";
+        pill.textContent = "● Painel Conectado";
+      }
+    }
+
+    function renderMirrorCard() {
+      const pill = document.getElementById("mirrorStatusPill");
+      const toggle = document.getElementById("mirrorEnabledToggle");
+      const details = document.getElementById("mirrorStatusDetails");
+      const testBtn = document.getElementById("btnTestMirror");
+      const m = state.sheetsMirror;
+      if (!pill || !toggle || !details) return;
+      if (!m) {
+        pill.className = "conn-pill local";
+        pill.textContent = "Sem informações";
+        details.textContent = "Status ainda não carregado.";
+        return;
+      }
+      toggle.checked = Boolean(m.enabled);
+      toggle.disabled = !m.configured;
+      if (testBtn) testBtn.disabled = !m.configured;
+      if (!m.configured) {
+        pill.className = "conn-pill local";
+        pill.textContent = "● URL não configurada";
+        details.textContent = "Defina a variável de ambiente APPS_SCRIPT_URL no servidor para ativar o espelho.";
+        return;
+      }
+      if (!m.enabled) {
+        pill.className = "conn-pill local";
+        pill.textContent = "● Pausado";
+      } else if (m.lastSyncOk === true) {
+        pill.className = "conn-pill cloud";
+        pill.textContent = "● Última sincronização OK";
+      } else if (m.lastSyncOk === false) {
+        pill.className = "conn-pill err";
+        pill.textContent = "● Erro na última sincronização";
+      } else {
+        pill.className = "conn-pill cloud";
+        pill.textContent = "● Ativo (aguardando 1º envio)";
+      }
+      if (m.lastSyncAt) {
+        const parts = [
+          `<strong>Última ação:</strong> ${esc(m.lastSyncAction || "-")}`,
+          `<strong>Horário:</strong> ${esc(fmtDate(m.lastSyncAt))}`,
+          `<strong>Tempo:</strong> ${m.lastSyncDurationMs != null ? m.lastSyncDurationMs + "ms" : "-"}`,
+          `<strong>Resultado:</strong> ${m.lastSyncOk ? "Sucesso" : "Falha"}`
+        ];
+        if (m.lastSyncError) parts.push(`<br><span style="color:var(--err);"><strong>Detalhe do erro:</strong> ${esc(m.lastSyncError)}</span>`);
+        details.innerHTML = parts.join(" &nbsp;•&nbsp; ");
+      } else {
+        details.textContent = "Nenhuma tentativa de sincronização registrada ainda. Clique no botão abaixo para testar a conexão.";
       }
     }
 
@@ -998,82 +1078,110 @@
       return d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
     }
 
-    function addLocalLog(actor, action, entity, entityId, details) {
-      const logs = JSON.parse(localStorage.getItem("santodia_logs_local") || "[]");
-      logs.unshift({
-        Timestamp: new Date().toISOString(),
-        Ator: actor, Acao: action, Entidade: entity, EntidadeID: entityId, Detalhes: details
-      });
-      localStorage.setItem("santodia_logs_local", JSON.stringify(logs.slice(0, 500)));
-    }
-
-    async function apiPost(payload) {
-      const res = await fetch(state.scriptUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
-      return res.json();
-    }
-
-    async function login() {
-      const pin = document.getElementById("pinInput").value.trim();
-      const customUrl = document.getElementById("urlLoginInput").value.trim();
-      if (!pin) return showAlert("loginAlert", "Informe o PIN de administrador.", "err");
-
-      if (customUrl) {
-        localStorage.setItem("santodia_apps_script_url", customUrl);
+    async function adminFetch(url, options = {}, retried = false) {
+      if (!window.__santodiaAuth) {
+        throw new Error("Autenticação ainda está carregando. Aguarde um instante.");
       }
-      state.scriptUrl = getConfiguredUrl();
-      state.pin = pin;
-      updateConnBadge();
-
-      if (state.scriptUrl) {
-        showAlert("loginAlert", "Conectando ao Google Sheets...", "info");
-        try {
-          const data = await apiPost({ action: "listAll", pin });
-          if (!data.ok) {
-            return showAlert("loginAlert", data.error || "Falha ao autenticar no Google Sheets.", "err");
-          }
-          applyCloudData(data);
-        } catch (err) {
-          return showAlert("loginAlert", "Não foi possível conectar à URL informada. Verifique se o Apps Script foi publicado como 'Qualquer pessoa'.", "err");
-        }
-      } else {
-        const localPin = localStorage.getItem("santodia_local_pin") || "santodia2026";
-        if (pin !== localPin) {
-          return showAlert("loginAlert", "PIN incorreto no Modo Local (padrão inicial: santodia2026).", "err");
-        }
-        loadLocalData();
+      const token = await window.__santodiaAuth.getIdToken(retried);
+      if (!token) {
+        const err = new Error("Sessão não encontrada. Entre com sua conta Google.");
+        err.status = 401;
+        throw err;
       }
-
-      // Mantém sessão ativa no F5; encerra automaticamente ao fechar a aba
-      try {
-        sessionStorage.setItem("santodia_admin_session_pin", pin);
-        localStorage.removeItem("santodia_admin_saved_session");
-      } catch (_) {}
-
-      document.getElementById("loginView").style.display = "none";
-      document.getElementById("dashView").style.display = "block";
-      document.getElementById("btnRefresh").style.display = "inline-flex";
-      document.getElementById("btnLogout").style.display = "inline-flex";
-      document.getElementById("cfgScriptUrl").value = state.scriptUrl;
-      renderAll();
+      const headers = { ...(options.headers || {}), Authorization: `Bearer ${token}` };
+      if (options.body && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+      }
+      const res = await fetch(url, { ...options, headers });
+      if (res.status === 401 && !retried) {
+        return adminFetch(url, options, true);
+      }
+      let data = {};
+      try { data = await res.json(); } catch (_) {}
+      if (!res.ok) {
+        const err = new Error(data.error || `Erro HTTP ${res.status}`);
+        err.status = res.status;
+        err.data = data;
+        throw err;
+      }
+      return data;
     }
 
-    function logout() {
-      state.pin = "";
-      try {
-        sessionStorage.removeItem("santodia_admin_session_pin");
-        sessionStorage.removeItem("santodia_admin_session_cache");
-        localStorage.removeItem("santodia_admin_saved_session");
-      } catch (_) {}
+    function showLoginScreen(message = "", type = "info") {
       document.getElementById("dashView").style.display = "none";
       document.getElementById("loginView").style.display = "block";
       document.getElementById("btnRefresh").style.display = "none";
       document.getElementById("btnLogout").style.display = "none";
-      document.getElementById("pinInput").value = "";
+      const badge = document.getElementById("adminUserBadge");
+      if (badge) { badge.style.display = "none"; badge.textContent = ""; }
+      if (message) showAlert("loginAlert", message, type);
+      updateConnBadge();
     }
+
+    function showDashboardScreen(email) {
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("dashView").style.display = "block";
+      document.getElementById("btnRefresh").style.display = "inline-flex";
+      document.getElementById("btnLogout").style.display = "inline-flex";
+      const badge = document.getElementById("adminUserBadge");
+      if (badge) { badge.textContent = email || ""; badge.style.display = email ? "inline-flex" : "none"; }
+      updateConnBadge();
+    }
+
+    async function loginWithGoogle() {
+      const btn = document.getElementById("btnGoogleLogin");
+      if (!window.__santodiaAuth) {
+        return showAlert("loginAlert", "Aguarde a inicialização do login Google...", "info");
+      }
+      try {
+        if (btn) btn.disabled = true;
+        showAlert("loginAlert", "Abrindo login com Google...", "info");
+        await window.__santodiaAuth.signIn();
+      } catch (err) {
+        const code = err?.code || "";
+        const openLink = document.getElementById("openInBrowserLink");
+        if (["auth/popup-blocked", "auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/unauthorized-domain"].includes(code) && openLink) {
+          openLink.style.display = "inline-flex";
+        }
+        showAlert("loginAlert", code === "auth/unauthorized-domain" ? "Domínio ainda propagando para login Google. Aguarde ~1 min e recarregue ou abra no navegador." : (err?.message || "Não foi possível entrar com o Google."), "err");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function logout() {
+      state.user = null;
+      state.orders = [];
+      state.logs = [];
+      state.overrides = {};
+      state.sheetsMirror = null;
+      try { if (window.__santodiaAuth) await window.__santodiaAuth.signOut(); } catch (_) {}
+      showLoginScreen("Você saiu do painel administrativo.", "info");
+    }
+
+    window.onAdminAuthResolved = async function(user) {
+      const checking = document.getElementById("loginCheckingMsg");
+      if (checking) checking.style.display = "none";
+      if (!user) {
+        state.user = null;
+        showLoginScreen();
+        return;
+      }
+      state.user = { uid: user.uid, email: user.email || "" };
+      try {
+        const data = await adminFetch("/api/admin/listAll", { method: "GET" });
+        applyCloudData(data);
+        showDashboardScreen(data.admin?.email || user.email || "");
+        renderAll();
+      } catch (err) {
+        const msg = err?.message || "Acesso negado.";
+        state.user = null;
+        if (err?.status === 403 || err?.status === 401) {
+          try { if (window.__santodiaAuth) await window.__santodiaAuth.signOut(); } catch (_) {}
+        }
+        showLoginScreen(msg, "err");
+      }
+    };
 
     function normalizeOrder(o) {
       return {
@@ -1094,48 +1202,51 @@
       };
     }
 
-    function applyCloudData(data) {
+    function applyCloudData(data, forcePricingRefresh = false) {
       state.orders = (data.orders || []).map(normalizeOrder);
       state.logs = data.logs || [];
       state.overrides = data.overrides || {};
       if (data.orderSchedule && typeof data.orderSchedule === "object") {
         state.orderSchedule = data.orderSchedule;
       }
-      try {
-        sessionStorage.setItem("santodia_admin_session_cache", JSON.stringify({
-          orders: state.orders, logs: state.logs, overrides: state.overrides, orderSchedule: state.orderSchedule
-        }));
-      } catch (_) {}
-    }
-
-    function loadLocalData() {
-      const localOrders = JSON.parse(localStorage.getItem("santodia_orders_local") || "[]");
-      state.orders = localOrders.map(normalizeOrder);
-      state.logs = JSON.parse(localStorage.getItem("santodia_logs_local") || "[]");
-      state.overrides = JSON.parse(localStorage.getItem("santodia_overrides_local") || "{}");
-      try {
-        state.orderSchedule = JSON.parse(localStorage.getItem("santodia_order_schedule_local") || "null");
-      } catch (_) {
-        state.orderSchedule = null;
-      }
-    }
-
-    async function loadAllData() {
-      if (state.scriptUrl) {
-        try {
-          const data = await apiPost({ action: "listAll", pin: state.pin });
-          if (data.ok) {
-            applyCloudData(data);
-            showAlert("dashAlert", "Dados sincronizados com o Google Sheets.", "ok");
-          } else {
-            showAlert("dashAlert", data.error || "Erro ao sincronizar.", "err");
-          }
-        } catch (e) {
-          showAlert("dashAlert", "Erro de rede ao consultar o Google Sheets.", "err");
+      if (Array.isArray(data.precRecipes) && data.precRecipes.length) {
+        const migrated = migrateLegacyRecipes(data.precRecipes);
+        state.precRecipes = migrated.recipes;
+        precRecipes = JSON.parse(JSON.stringify(migrated.recipes));
+        try { localStorage.setItem("santodia_prec_recipes", JSON.stringify(precRecipes)); } catch (_) {}
+        renderPrecSelector();
+        const keepId = precRecipes.some(x => x.id === precCurrentId) ? precCurrentId : precRecipes[0].id;
+        if (forcePricingRefresh || !pricingInitialized || !precCurrentId) {
+          pricingInitialized = true;
+          precSelectRecipe(keepId);
+        } else {
+          renderThermometerOverview();
         }
-      } else {
-        loadLocalData();
-        showAlert("dashAlert", "Dados locais atualizados.", "ok");
+      }
+      if (data.marketing && typeof data.marketing === "object") {
+        state.marketing = data.marketing;
+        const spEl = document.getElementById("mktSpendInput");
+        if (spEl && document.activeElement !== spEl) {
+          spEl.value = data.marketing.adsSpend > 0 ? String(data.marketing.adsSpend) : "";
+        }
+      }
+      if (data.sheetsMirror && typeof data.sheetsMirror === "object") {
+        state.sheetsMirror = data.sheetsMirror;
+      }
+      updateConnBadge();
+    }
+
+    async function loadAllData(silent = false, forcePricingRefresh = false) {
+      if (!state.user) return;
+      try {
+        const data = await adminFetch("/api/admin/listAll", { method: "GET" });
+        applyCloudData(data, forcePricingRefresh);
+        if (!silent) showAlert("dashAlert", "Dados atualizados com sucesso.", "ok");
+      } catch (e) {
+        if (e?.status === 401 || e?.status === 403) {
+          return showLoginScreen(e.message || "Sessão expirada.", "err");
+        }
+        showAlert("dashAlert", e?.message || "Erro de rede ao consultar o servidor.", "err");
       }
       renderAll();
     }
@@ -1154,6 +1265,7 @@
       if (typeof renderScheduleConfig === 'function') renderScheduleConfig();
       if (typeof renderThermometerOverview === 'function') renderThermometerOverview();
       if (typeof renderMarketing === 'function') renderMarketing();
+      if (typeof renderMirrorCard === 'function') renderMirrorCard();
     }
 
     function statusClass(st) {
@@ -1219,40 +1331,24 @@
     }
 
     async function updateStatus(id, newStatus) {
-      if (state.scriptUrl) {
-        const res = await apiPost({ action: "updateOrderStatus", pin: state.pin, id, status: newStatus });
-        if (!res.ok) return showAlert("dashAlert", res.error || "Erro ao atualizar status.", "err");
-        await loadAllData();
-      } else {
-        const list = JSON.parse(localStorage.getItem("santodia_orders_local") || "[]");
-        const found = list.find(x => (x.ID || x.id) === id);
-        if (found) {
-          const old = found.status || found.Status || "Novo";
-          found.status = newStatus; found.Status = newStatus;
-          localStorage.setItem("santodia_orders_local", JSON.stringify(list));
-          addLocalLog("Admin", "STATUS_ALTERADO", "Pedido", id, `Status: ${old} -> ${newStatus}`);
-        }
-        loadLocalData();
-        renderAll();
+      try {
+        await adminFetch("/api/admin/updateOrderStatus", { method: "POST", body: JSON.stringify({ id, status: newStatus }) });
+        await loadAllData(true);
+        showAlert("dashAlert", `Status do pedido ${id} atualizado para "${newStatus}".`, "ok");
+      } catch (err) {
+        showAlert("dashAlert", err?.message || "Erro ao atualizar status.", "err");
       }
-      showAlert("dashAlert", `Status do pedido ${id} atualizado para "${newStatus}".`, "ok");
     }
 
     async function deleteOrder(id) {
       if (!confirm(`Deseja realmente excluir o pedido ${id}? A exclusão ficará registrada no Log de Alterações.`)) return;
-      if (state.scriptUrl) {
-        const res = await apiPost({ action: "deleteOrder", pin: state.pin, id });
-        if (!res.ok) return showAlert("dashAlert", res.error || "Erro ao excluir.", "err");
-        await loadAllData();
-      } else {
-        let list = JSON.parse(localStorage.getItem("santodia_orders_local") || "[]");
-        list = list.filter(x => (x.ID || x.id) !== id);
-        localStorage.setItem("santodia_orders_local", JSON.stringify(list));
-        addLocalLog("Admin", "PEDIDO_EXCLUIDO", "Pedido", id, "Pedido removido no modo local");
-        loadLocalData();
-        renderAll();
+      try {
+        await adminFetch("/api/admin/deleteOrder", { method: "POST", body: JSON.stringify({ id }) });
+        await loadAllData(true);
+        showAlert("dashAlert", `Pedido ${id} excluído.`, "ok");
+      } catch (err) {
+        showAlert("dashAlert", err?.message || "Erro ao excluir pedido.", "err");
       }
-      showAlert("dashAlert", `Pedido ${id} excluído.`, "ok");
     }
 
     function renderMenu() {
@@ -1292,19 +1388,13 @@
       };
       const item = { id: prodId, ativo, Peq: parseVal("peq-" + prodId), Med: parseVal("med-" + prodId), Gde: parseVal("gde-" + prodId) };
 
-      if (state.scriptUrl) {
-        const res = await apiPost({ action: "updateMenu", pin: state.pin, item });
-        if (!res.ok) return showAlert("dashAlert", res.error || "Erro ao salvar cardápio.", "err");
-        await loadAllData();
-      } else {
-        const ovs = JSON.parse(localStorage.getItem("santodia_overrides_local") || "{}");
-        ovs[prodId] = item;
-        localStorage.setItem("santodia_overrides_local", JSON.stringify(ovs));
-        addLocalLog("Admin", "CARDAPIO_ALTERADO", "Produto", prodId, JSON.stringify(item));
-        loadLocalData();
-        renderAll();
+      try {
+        await adminFetch("/api/admin/updateMenu", { method: "POST", body: JSON.stringify({ item }) });
+        await loadAllData(true);
+        showAlert("dashAlert", `Alteração de "${prodId}" salva e registrada no log!`, "ok");
+      } catch (err) {
+        showAlert("dashAlert", err?.message || "Erro ao salvar cardápio.", "err");
       }
-      showAlert("dashAlert", `Alteração de "${prodId}" salva e registrada no log!`, "ok");
     }
 
     function renderLogs() {
@@ -1345,7 +1435,7 @@
 
       const now = new Date();
       const pad = n => String(n).padStart(2, "0");
-      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const rand = (window.crypto && window.crypto.getRandomValues ? Array.from(window.crypto.getRandomValues(new Uint8Array(4))).map(b => b.toString(16).padStart(2, "0")).join("") : Math.random().toString(36).substring(2, 10)).toUpperCase();
       const order = {
         id: `SD-${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}-${rand}`,
         createdAt: now.toISOString(),
@@ -1363,47 +1453,30 @@
         origin: "Admin Manual"
       };
 
-      if (state.scriptUrl) {
-        const res = await apiPost({ action: "createOrder", order });
-        if (!res.ok) return alert(res.error || "Erro ao registrar pedido.");
-        await loadAllData();
-      } else {
-        const list = JSON.parse(localStorage.getItem("santodia_orders_local") || "[]");
-        list.unshift(order);
-        localStorage.setItem("santodia_orders_local", JSON.stringify(list));
-        addLocalLog("Admin", "PEDIDO_CRIADO", "Pedido", order.id, `Manual: ${clientName} (${fmtMoney(total)})`);
-        loadLocalData();
-        renderAll();
+      try {
+        await adminFetch("/api/admin/createOrder", { method: "POST", body: JSON.stringify({ order }) });
+        await loadAllData(true);
+        closeManualModal();
+        showAlert("dashAlert", `Pedido manual ${order.id} registrado com sucesso!`, "ok");
+      } catch (err) {
+        alert(err?.message || "Erro ao registrar pedido.");
       }
-      closeManualModal();
-      showAlert("dashAlert", `Pedido manual ${order.id} registrado com sucesso!`, "ok");
     }
 
     async function downloadJsonBackup() {
-      let payload;
-      if (state.scriptUrl) {
-        const res = await apiPost({ action: "exportBackup", pin: state.pin });
-        if (!res.ok) return showAlert("dashAlert", res.error || "Erro ao gerar backup.", "err");
-        payload = res.backup;
-        await loadAllData();
-      } else {
-        payload = {
-          exportedAt: new Date().toISOString(),
-          version: "1.0",
-          orders: state.orders,
-          logs: state.logs,
-          menuOverrides: state.overrides
-        };
-        addLocalLog("Admin", "BACKUP_EXPORTADO", "Sistema", "BACKUP", `Exportados ${state.orders.length} pedidos (local).`);
-        loadLocalData();
-        renderLogs();
+      try {
+        const res = await adminFetch("/api/admin/exportBackup", { method: "GET" });
+        const payload = res.backup;
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `santodia-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        await loadAllData(true);
+        showAlert("dashAlert", "Backup JSON baixado com sucesso!", "ok");
+      } catch (err) {
+        showAlert("dashAlert", err?.message || "Erro ao gerar backup.", "err");
       }
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `santodia-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      showAlert("dashAlert", "Backup JSON baixado com sucesso!", "ok");
     }
 
     function downloadCsvOrders() {
@@ -1424,57 +1497,96 @@
       const file = document.getElementById("restoreFileInput").files[0];
       if (!file) return alert("Selecione um arquivo .json de backup primeiro.");
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const data = JSON.parse(reader.result);
-          if (!Array.isArray(data.orders)) throw new Error("Formato de backup inválido.");
-          localStorage.setItem("santodia_orders_local", JSON.stringify(data.orders));
-          if (Array.isArray(data.logs)) localStorage.setItem("santodia_logs_local", JSON.stringify(data.logs));
-          if (data.menuOverrides) localStorage.setItem("santodia_overrides_local", JSON.stringify(data.menuOverrides));
-          addLocalLog("Admin", "BACKUP_IMPORTADO", "Sistema", "RESTORE", `Importados ${data.orders.length} pedidos de ${file.name}`);
-          if (!state.scriptUrl) { loadLocalData(); renderAll(); }
-          showAlert("dashAlert", `Backup carregado (${data.orders.length} pedidos).`, "ok");
+          const hasValid = Boolean(data && typeof data === "object" && (Array.isArray(data.orders) || Array.isArray(data.logs) || (data.menuOverrides && typeof data.menuOverrides === "object") || (data.orderSchedule && typeof data.orderSchedule === "object") || Array.isArray(data.precRecipes) || (data.marketing && typeof data.marketing === "object")));
+          if (!hasValid) throw new Error("Formato de backup inválido. Inclua pedidos, logs, cardápio, horários, precificação ou marketing.");
+          showAlert("dashAlert", "Importando dados do arquivo JSON...", "info");
+          const res = await adminFetch("/api/admin/importBackup", { method: "POST", body: JSON.stringify({ backup: data }) });
+          const imp = res.imported || {};
+          const parts = [];
+          if (imp.orders) parts.push(`${imp.orders} pedido(s)`);
+          if (imp.logs) parts.push(`${imp.logs} log(s)`);
+          if (imp.menuOverrides) parts.push("cardápio");
+          if (imp.orderSchedule) parts.push("horários");
+          if (imp.precRecipes) parts.push("precificação");
+          if (imp.marketing) parts.push("marketing");
+          pricingInitialized = false;
+          await loadAllData(true, true);
+          showAlert("dashAlert", `Backup importado com sucesso! (${parts.length ? parts.join(", ") : "nenhum item novo"}).`, "ok");
+          document.getElementById("restoreFileInput").value = "";
         } catch (err) {
-          showAlert("dashAlert", "Erro ao ler backup: " + err.message, "err");
+          showAlert("dashAlert", "Erro ao importar backup: " + (err?.message || err), "err");
         }
       };
       reader.readAsText(file);
     }
 
-    async function saveScriptUrl() {
-      const url = document.getElementById("cfgScriptUrl").value.trim();
-      localStorage.setItem("santodia_apps_script_url", url);
-      state.scriptUrl = url;
-      updateConnBadge();
-      if (url) {
-        await loadAllData();
-      } else {
-        loadLocalData();
-        renderAll();
-        showAlert("dashAlert", "URL removida — alternado para Modo Local.", "info");
+    async function syncFromSheets(mode = "publicOnly") {
+      const pubBtn = document.getElementById("btnSyncPublicSheets");
+      const allBtn = document.getElementById("btnSyncAllSheets");
+      if (pubBtn) pubBtn.disabled = true;
+      if (allBtn) allBtn.disabled = true;
+      showAlert("dashAlert", mode === "publicOnly" ? "Importando cardápio e horários da planilha..." : "Importando todos os dados da planilha...", "info");
+      try {
+        const res = await adminFetch("/api/admin/syncFromSheets", { method: "POST", body: JSON.stringify({ mode }) });
+        const imp = res.imported || {};
+        await loadAllData(true);
+        if (mode === "publicOnly") {
+          showAlert("dashAlert", `Cardápio (${imp.menuOverrides ? "OK" : "-"}) e horários (${imp.orderSchedule ? "OK" : "-"}) importados da planilha!`, "ok");
+        } else {
+          showAlert("dashAlert", `Importação completa concluída: ${imp.orders || 0} pedido(s), ${imp.logs || 0} log(s), cardápio=${imp.menuOverrides ? "OK" : "-"}, horários=${imp.orderSchedule ? "OK" : "-"}.`, "ok");
+        }
+      } catch (err) {
+        showAlert("dashAlert", err?.message || "Erro ao importar dados da planilha.", "err");
+      } finally {
+        if (pubBtn) pubBtn.disabled = false;
+        if (allBtn) allBtn.disabled = false;
       }
     }
 
-    async function changeAdminPin() {
-      const newPin = document.getElementById("newPinInput").value.trim();
-      if (newPin.length < 4) return showAlert("dashAlert", "O novo PIN precisa ter pelo menos 4 caracteres.", "err");
-      if (state.scriptUrl) {
-        const res = await apiPost({ action: "changePin", pin: state.pin, newPin });
-        if (!res.ok) return showAlert("dashAlert", res.error || "Erro ao alterar PIN.", "err");
-        state.pin = newPin;
-        await loadAllData();
-      } else {
-        localStorage.setItem("santodia_local_pin", newPin);
-        state.pin = newPin;
-        addLocalLog("Admin", "PIN_ALTERADO", "Seguranca", "ADMIN_PIN", "PIN local atualizado.");
-        loadLocalData();
-        renderLogs();
-      }
+    async function copyLegacyLocalStorageSnippet() {
+      const snippet = `(()=>{const d={precRecipes:JSON.parse(localStorage.getItem("santodia_prec_recipes")||"[]"),marketing:{adsSpend:Number(localStorage.getItem("santodia_mkt_ads_spend")||0)}};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));a.download="santodia-local-dados.json";a.click();console.log("Exportadas",d.precRecipes.length,"fichas!");})()`;
       try {
-        sessionStorage.setItem("santodia_admin_session_pin", newPin);
-      } catch (_) {}
-      document.getElementById("newPinInput").value = "";
-      showAlert("dashAlert", "PIN de administrador atualizado com sucesso!", "ok");
+        await navigator.clipboard.writeText(snippet);
+        showAlert("dashAlert", "Comando copiado! Abra https://alcabridst.github.io/santodia/admin.html, aperte F12 → Console, cole e dê Enter para baixar santodia-local-dados.json.", "ok");
+      } catch (_) {
+        prompt("Copie e cole no Console (F12) do site antigo:", snippet);
+      }
+    }
+
+    async function toggleSheetsMirror(enabled) {
+      try {
+        const res = await adminFetch("/api/admin/sheets-mirror", { method: "POST", body: JSON.stringify({ enabled: Boolean(enabled) }) });
+        state.sheetsMirror = res.sheetsMirror;
+        updateConnBadge();
+        renderMirrorCard();
+        showAlert("dashAlert", enabled ? "Espelhamento automático ativado." : "Espelhamento automático pausado.", "ok");
+      } catch (err) {
+        showAlert("dashAlert", err?.message || "Erro ao alterar configuração do espelho.", "err");
+        renderMirrorCard();
+      }
+    }
+
+    async function testSheetsMirror() {
+      const btn = document.getElementById("btnTestMirror");
+      if (btn) btn.disabled = true;
+      showAlert("dashAlert", "Testando conexão com a planilha Google Sheets...", "info");
+      try {
+        const res = await adminFetch("/api/admin/sheets-mirror", { method: "POST", body: JSON.stringify({ test: true }) });
+        state.sheetsMirror = res.sheetsMirror;
+        await loadAllData(true);
+        if (res.testResult && res.testResult.ok) {
+          showAlert("dashAlert", `Conexão com a planilha OK (${res.testResult.durationMs}ms).`, "ok");
+        } else {
+          showAlert("dashAlert", `Falha ao conectar à planilha: ${res.testResult?.error || "Erro desconhecido"}`, "err");
+        }
+      } catch (err) {
+        showAlert("dashAlert", err?.message || "Erro ao testar conexão com a planilha.", "err");
+      } finally {
+        if (btn) btn.disabled = !(state.sheetsMirror && state.sheetsMirror.configured);
+      }
     }
 
 
@@ -1493,8 +1605,19 @@
 
     function saveMktSpend() {
       const val = document.getElementById("mktSpendInput").value;
-      try { localStorage.setItem("santodia_mkt_ads_spend", val); } catch (_) {}
+      const num = val === "" ? 0 : Number(val);
+      state.marketing = { ...(state.marketing || {}), adsSpend: Number.isFinite(num) && num >= 0 ? num : 0 };
       renderMarketing();
+      if (!state.user) return;
+      clearTimeout(mktSaveTimer);
+      mktSaveTimer = setTimeout(async () => {
+        try {
+          const res = await adminFetch("/api/admin/saveMarketing", { method: "POST", body: JSON.stringify({ adsSpend: state.marketing.adsSpend }) });
+          if (res.marketing) state.marketing = res.marketing;
+        } catch (err) {
+          showAlert("dashAlert", err?.message || "Erro ao salvar investimento em anúncios.", "err");
+        }
+      }, 600);
     }
 
     function renderMarketing() {
@@ -1616,7 +1739,7 @@
     function buildUtmLink() {
       const sel = (document.getElementById("utmSourceSel")?.value || "google|cpc").split("|");
       const rawCamp = (document.getElementById("utmCampInput")?.value || "").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "_");
-      const base = "https://alcabridst.github.io/santodia/";
+      const base = `${window.location.origin}/`;
       const params = new URLSearchParams({ utm_source: sel[0], utm_medium: sel[1] });
       if (rawCamp) params.set("utm_campaign", rawCamp);
       const full = `${base}?${params.toString()}`;
@@ -1637,30 +1760,42 @@
 
     // === PRECIFICAÇÃO INTEGRADA NO ADMIN ===
     const DEFAULT_RECIPES = [
-      { id: "r-limao-maracuja", name: "Torta de Limão / Maracujá", yield_count: 1, packaging_cost: 5, labor_cost: 18, fixed_overhead_cost: 8, loss_pct: 0, fees_pct: 0, target_profit_pct: 23, ingredients: [
+      { id: "r-limao", name: "Torta de Limão", product_id: "doce-limao", yield_count: 1, packaging_cost: 5, labor_cost: 18, fixed_overhead_cost: 8, loss_pct: 0, fees_pct: 0, target_profit_pct: 23, ingredients: [
         { name: "Leite Condensado", quantity: 380, unit_price: 7 }, { name: "Creme de Leite", quantity: 200, unit_price: 4 },
         { name: "Limão Tahiti", quantity: 400, unit_price: 9 }, { name: "Limão Siciliano", quantity: 90, unit_price: 10 },
         { name: "Farinha Branca", quantity: 550, unit_price: 7 }, { name: "Margarina s/ Sal", quantity: 250, unit_price: 11 },
         { name: "Açúcar Refinado", quantity: 150, unit_price: 4.5 }
       ]},
-      { id: "r-frango", name: "Torta de Frango", yield_count: 5, packaging_cost: 2, labor_cost: 11, fixed_overhead_cost: 7, loss_pct: 0, fees_pct: 0, target_profit_pct: 10, ingredients: [
+      { id: "r-maracuja", name: "Torta de Maracujá", product_id: "doce-maracuja", yield_count: 1, packaging_cost: 5, labor_cost: 18, fixed_overhead_cost: 8, loss_pct: 0, fees_pct: 0, target_profit_pct: 23, ingredients: [
+        { name: "Leite Condensado", quantity: 380, unit_price: 7 }, { name: "Creme de Leite", quantity: 200, unit_price: 4 },
+        { name: "Maracujá", quantity: 450, unit_price: 10 },
+        { name: "Farinha Branca", quantity: 550, unit_price: 7 }, { name: "Margarina s/ Sal", quantity: 250, unit_price: 11 },
+        { name: "Açúcar Refinado", quantity: 150, unit_price: 4.5 }
+      ]},
+      { id: "r-frango", name: "Torta de Frango", product_id: "salgada-frango", yield_count: 5, packaging_cost: 2, labor_cost: 11, fixed_overhead_cost: 7, loss_pct: 0, fees_pct: 0, target_profit_pct: 10, ingredients: [
         { name: "Frango Desfiado", quantity: 1000, unit_price: 17 }, { name: "Creme de Leite", quantity: 200, unit_price: 4.5 },
         { name: "Requeijão", quantity: 200, unit_price: 8.5 }, { name: "Farinha Branca", quantity: 500, unit_price: 2.9 },
         { name: "Margarina c/ Sal", quantity: 250, unit_price: 4.25 }, { name: "Legumes/Temperos", quantity: 150, unit_price: 24 }
       ]},
-      { id: "r-alho-brocolis", name: "Torta de Alho-Poró / Brócolis", yield_count: 3, packaging_cost: 2, labor_cost: 11, fixed_overhead_cost: 7, loss_pct: 1, fees_pct: 0, target_profit_pct: 14, ingredients: [
-        { name: "Alho-Poró", quantity: 400, unit_price: 16 }, { name: "Bacon", quantity: 250, unit_price: 12 },
-        { name: "Farinha de Trigo", quantity: 450, unit_price: 2.75 }, { name: "Mussarela", quantity: 160, unit_price: 14 },
-        { name: "Parmesão", quantity: 80, unit_price: 24 }, { name: "Creme de Leite", quantity: 350, unit_price: 8 },
-        { name: "Temperos", quantity: 80, unit_price: 20 }
+      { id: "r-alho-poro", name: "Torta de Alho-Poró", product_id: "salgada-alho-poro", yield_count: 2, packaging_cost: 2, labor_cost: 10, fixed_overhead_cost: 6, loss_pct: 0, fees_pct: 0, target_profit_pct: 16, ingredients: [
+        { name: "Alho-Poró", quantity: 500, unit_price: 16 }, { name: "Bacon", quantity: 150, unit_price: 10 },
+        { name: "Farinha de Trigo", quantity: 450, unit_price: 5 }, { name: "Mussarela", quantity: 150, unit_price: 14 },
+        { name: "Parmesão", quantity: 100, unit_price: 11 }, { name: "Creme de Leite", quantity: 400, unit_price: 4 },
+        { name: "Temperos", quantity: 65, unit_price: 13 }
       ]},
-      { id: "r-maca", name: "Torta de Maçã", yield_count: 1, packaging_cost: 6, labor_cost: 15, fixed_overhead_cost: 8, loss_pct: 0, fees_pct: 0, target_profit_pct: 23.5, ingredients: [
+      { id: "r-brocolis", name: "Torta de Brócolis com Bacon", product_id: "salgada-brocolis", yield_count: 2, packaging_cost: 2, labor_cost: 10, fixed_overhead_cost: 6, loss_pct: 0, fees_pct: 0, target_profit_pct: 16, ingredients: [
+        { name: "Brócolis", quantity: 500, unit_price: 16 }, { name: "Bacon", quantity: 150, unit_price: 10 },
+        { name: "Farinha de Trigo", quantity: 450, unit_price: 5 }, { name: "Mussarela", quantity: 150, unit_price: 14 },
+        { name: "Parmesão", quantity: 100, unit_price: 11 }, { name: "Creme de Leite", quantity: 400, unit_price: 4 },
+        { name: "Temperos", quantity: 65, unit_price: 13 }
+      ]},
+      { id: "r-maca", name: "Torta de Maçã", product_id: "doce-maca", yield_count: 1, packaging_cost: 6, labor_cost: 15, fixed_overhead_cost: 8, loss_pct: 0, fees_pct: 0, target_profit_pct: 23.5, ingredients: [
         { name: "Maçã", quantity: 750, unit_price: 7.5 }, { name: "Laranja", quantity: 350, unit_price: 3.5 },
         { name: "Baunilha", quantity: 5, unit_price: 2 }, { name: "Leite Condensado", quantity: 400, unit_price: 8 },
         { name: "Leite", quantity: 700, unit_price: 8 }, { name: "Farinha de Trigo", quantity: 500, unit_price: 2.95 },
         { name: "Ovos", quantity: 3, unit_price: 5 }
       ]},
-      { id: "r-pistache", name: "Torta de Pistache", yield_count: 1, packaging_cost: 6, labor_cost: 18, fixed_overhead_cost: 8, loss_pct: 0, fees_pct: 0, target_profit_pct: 23, ingredients: [
+      { id: "r-pistache", name: "Torta de Pistache", product_id: "doce-pistache", yield_count: 1, packaging_cost: 6, labor_cost: 18, fixed_overhead_cost: 8, loss_pct: 0, fees_pct: 0, target_profit_pct: 23, ingredients: [
         { name: "Farinha Branca (massa)", quantity: 500, unit_price: 7 },
         { name: "Margarina s/ Sal (massa)", quantity: 250, unit_price: 11 },
         { name: "Açúcar Refinado (massa)", quantity: 150, unit_price: 4.5 },
@@ -1670,7 +1805,7 @@
         { name: "Manteiga s/ Sal", quantity: 15, unit_price: 55 },
         { name: "Pistache Torrado Picado", quantity: 30, unit_price: 190 }
       ]},
-      { id: "r-frutas-vermelhas", name: "Torta de Frutas Vermelhas", yield_count: 1, packaging_cost: 6, labor_cost: 18, fixed_overhead_cost: 8, loss_pct: 0, fees_pct: 0, target_profit_pct: 23, ingredients: [
+      { id: "r-frutas-vermelhas", name: "Torta de Frutas Vermelhas", product_id: "doce-frutverm", yield_count: 1, packaging_cost: 6, labor_cost: 18, fixed_overhead_cost: 8, loss_pct: 0, fees_pct: 0, target_profit_pct: 23, ingredients: [
         { name: "Farinha Branca (massa)", quantity: 500, unit_price: 7 },
         { name: "Margarina s/ Sal (massa)", quantity: 250, unit_price: 11 },
         { name: "Açúcar Refinado (massa + geleia)", quantity: 240, unit_price: 4.5 },
@@ -1682,21 +1817,177 @@
       ]}
     ];
 
+    const RECIPE_DEFAULT_PRODUCT_MAP = {
+      "r-limao": "doce-limao",
+      "r-maracuja": "doce-maracuja",
+      "r-alho-poro": "salgada-alho-poro",
+      "r-brocolis": "salgada-brocolis",
+      "r-frango": "salgada-frango",
+      "r-maca": "doce-maca",
+      "r-pistache": "doce-pistache",
+      "r-frutas-vermelhas": "doce-frutverm"
+    };
+    const GENERIC_FLAVOR_WORDS = new Set(["torta", "bacon", "requeijao", "especial", "sabor"]);
+
     let precRecipes = [];
     let precCurrentId = null;
 
     function normStr(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
 
+    function getFlavorTokens(str) {
+      return normStr(str)
+        .replace(/^torta\s+de\s+/, "")
+        .split(/[\s/-]+/)
+        .filter(w => w.length > 3 && !GENERIC_FLAVOR_WORDS.has(w));
+    }
+
+    function renderPrecProductSelect() {
+      const sel = document.getElementById("pProductId");
+      if (!sel) return;
+      sel.innerHTML = `<option value="">Detectar pelo nome (automático)</option>` +
+        BASE_PRODUCTS.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+    }
+
+    function findLinkedCatalogProduct(r) {
+      if (r?.product_id) {
+        const byExplicit = BASE_PRODUCTS.find(p => p.id === r.product_id);
+        if (byExplicit) return byExplicit;
+      }
+      if (r?.id && RECIPE_DEFAULT_PRODUCT_MAP[r.id]) {
+        const byMap = BASE_PRODUCTS.find(p => p.id === RECIPE_DEFAULT_PRODUCT_MAP[r.id]);
+        if (byMap) return byMap;
+      }
+      const recipeTokens = new Set(normStr(r?.name).split(/[\s/-]+/).filter(Boolean));
+      let bestProd = null;
+      let bestScore = 0;
+      for (const p of BASE_PRODUCTS) {
+        const score = getFlavorTokens(p.name).filter(w => recipeTokens.has(w)).length;
+        if (score > bestScore) {
+          bestScore = score;
+          bestProd = p;
+        }
+      }
+      return bestProd;
+    }
+
+    function migrateLegacyRecipes(list) {
+      if (!Array.isArray(list) || !list.length) {
+        return { recipes: JSON.parse(JSON.stringify(DEFAULT_RECIPES)), changed: true };
+      }
+      const clone = v => JSON.parse(JSON.stringify(v));
+      const defLimao = DEFAULT_RECIPES.find(x => x.id === "r-limao");
+      const defMaracuja = DEFAULT_RECIPES.find(x => x.id === "r-maracuja");
+      const defAlhoPoro = DEFAULT_RECIPES.find(x => x.id === "r-alho-poro");
+      const defBrocolis = DEFAULT_RECIPES.find(x => x.id === "r-brocolis");
+
+      const hasLimao = list.some(x => x && x.id === "r-limao");
+      const hasMaracuja = list.some(x => x && x.id === "r-maracuja");
+      const hasAlhoPoro = list.some(x => x && x.id === "r-alho-poro");
+      const hasBrocolis = list.some(x => x && x.id === "r-brocolis");
+
+      const out = [];
+      let changed = false;
+
+      for (const raw of list) {
+        if (!raw || typeof raw !== "object") {
+          changed = true;
+          continue;
+        }
+        if (raw.id === "r-limao-maracuja") {
+          changed = true;
+          const baseFields = {
+            yield_count: raw.yield_count ?? defLimao.yield_count,
+            packaging_cost: raw.packaging_cost ?? defLimao.packaging_cost,
+            labor_cost: raw.labor_cost ?? defLimao.labor_cost,
+            fixed_overhead_cost: raw.fixed_overhead_cost ?? defLimao.fixed_overhead_cost,
+            loss_pct: raw.loss_pct ?? defLimao.loss_pct,
+            fees_pct: raw.fees_pct ?? defLimao.fees_pct,
+            target_profit_pct: raw.target_profit_pct ?? defLimao.target_profit_pct
+          };
+          if (raw.ref_size) baseFields.ref_size = raw.ref_size;
+
+          const rawIngs = Array.isArray(raw.ingredients) && raw.ingredients.length
+            ? clone(raw.ingredients)
+            : clone(defLimao.ingredients);
+
+          if (!hasLimao && !out.some(x => x.id === "r-limao")) {
+            out.push({
+              id: "r-limao",
+              name: "Torta de Limão",
+              product_id: "doce-limao",
+              ...baseFields,
+              ingredients: clone(rawIngs)
+            });
+          }
+          if (!hasMaracuja && !out.some(x => x.id === "r-maracuja")) {
+            const alreadyHasMaracujaIng = rawIngs.some(ing => normStr(ing?.name).includes("maracuja"));
+            const maracujaIngs = [];
+            let replaced = false;
+            for (const ing of rawIngs) {
+              const nm = normStr(ing?.name);
+              if (nm.includes("limao")) {
+                if (!alreadyHasMaracujaIng && !replaced) {
+                  maracujaIngs.push({ name: "Maracujá", quantity: 450, unit_price: 10 });
+                  replaced = true;
+                }
+              } else {
+                maracujaIngs.push(clone(ing));
+              }
+            }
+            if (!alreadyHasMaracujaIng && !replaced) {
+              maracujaIngs.push({ name: "Maracujá", quantity: 450, unit_price: 10 });
+            }
+            out.push({
+              id: "r-maracuja",
+              name: "Torta de Maracujá",
+              product_id: "doce-maracuja",
+              ...baseFields,
+              ingredients: maracujaIngs
+            });
+          }
+          continue;
+        }
+        if (raw.id === "r-alho-brocolis") {
+          changed = true;
+          if (!hasAlhoPoro && defAlhoPoro && !out.some(x => x.id === "r-alho-poro")) {
+            out.push(clone(defAlhoPoro));
+          }
+          if (!hasBrocolis && defBrocolis && !out.some(x => x.id === "r-brocolis")) {
+            out.push(clone(defBrocolis));
+          }
+          continue;
+        }
+        const item = clone(raw);
+        if (!item.product_id && RECIPE_DEFAULT_PRODUCT_MAP[item.id]) {
+          item.product_id = RECIPE_DEFAULT_PRODUCT_MAP[item.id];
+          changed = true;
+        }
+        out.push(item);
+      }
+
+      if (!out.length) {
+        return { recipes: clone(DEFAULT_RECIPES), changed: true };
+      }
+      return { recipes: out, changed };
+    }
+
     function initPricing() {
+      renderPrecProductSelect();
       try {
         const saved = JSON.parse(localStorage.getItem("santodia_prec_recipes") || "null");
         if (Array.isArray(saved) && saved.length) {
-          precRecipes = saved;
+          const migrated = migrateLegacyRecipes(saved);
+          precRecipes = migrated.recipes;
+          let changed = migrated.changed;
           DEFAULT_RECIPES.forEach(defR => {
             if (!precRecipes.some(x => x.id === defR.id)) {
               precRecipes.push(JSON.parse(JSON.stringify(defR)));
+              changed = true;
             }
           });
+          if (changed) {
+            try { localStorage.setItem("santodia_prec_recipes", JSON.stringify(precRecipes)); } catch (_) {}
+          }
         } else {
           precRecipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
         }
@@ -1718,6 +2009,15 @@
       if (!r) return;
       precCurrentId = r.id;
       renderPrecSelector();
+      const prodSel = document.getElementById("pProductId");
+      if (prodSel && !prodSel.options.length) renderPrecProductSelect();
+      if (prodSel) prodSel.value = r.product_id || RECIPE_DEFAULT_PRODUCT_MAP[r.id] || "";
+      const refSizeSel = document.getElementById("pRefSize");
+      if (refSizeSel) refSizeSel.value = r.ref_size || "";
+      const pubSizeSel = document.getElementById("pPubSize");
+      if (pubSizeSel) {
+        pubSizeSel.value = r.ref_size || ((Number(r.yield_count) || 1) >= 3 ? "Med" : "Gde");
+      }
       document.getElementById("pName").value = r.name || "";
       document.getElementById("pYield").value = r.yield_count ?? 1;
       document.getElementById("pPack").value = r.packaging_cost ?? 0;
@@ -1733,6 +2033,21 @@
       renderPrecFlavorChecks();
       precCalc();
       renderThermometerOverview();
+    }
+
+    function precOnLinkChange() {
+      const refSize = document.getElementById("pRefSize")?.value || "";
+      const pubSizeSel = document.getElementById("pPubSize");
+      if (pubSizeSel && refSize) pubSizeSel.value = refSize;
+      renderPrecFlavorChecks();
+      renderThermometerOverview();
+    }
+
+    function precOnNameInput() {
+      precCalc();
+      if (!(document.getElementById("pProductId")?.value || "")) {
+        renderPrecFlavorChecks();
+      }
     }
 
     function precAddIng(name = "", qty = "", unit = "", silent = false) {
@@ -1751,10 +2066,12 @@
     function renderPrecFlavorChecks() {
       const box = document.getElementById("pPubFlavors");
       if (!box) return;
-      const nameN = normStr(document.getElementById("pName").value);
+      const explicitProdId = document.getElementById("pProductId")?.value || "";
+      const recipeTokens = new Set(normStr(document.getElementById("pName").value).split(/[\s/-]+/).filter(Boolean));
       box.innerHTML = BASE_PRODUCTS.map(p => {
-        const words = normStr(p.name).replace("torta de ", "").split(/\s+/).filter(w => w.length > 3);
-        const matched = words.some(w => nameN.includes(w));
+        const matched = explicitProdId
+          ? p.id === explicitProdId
+          : getFlavorTokens(p.name).some(w => recipeTokens.has(w));
         return `<label><input type="checkbox" value="${p.id}" ${matched ? "checked" : ""}><span>${esc(p.name.replace("Torta de ", ""))}</span></label>`;
       }).join("");
     }
@@ -1864,17 +2181,13 @@
     }
 
     function getRecipeCurrentCatalogInfo(r) {
-      const nameN = normStr(r.name);
-      const matched = BASE_PRODUCTS.find(p => {
-        const words = normStr(p.name).replace("torta de ", "").split(/\s+/).filter(w => w.length > 3);
-        return words.some(w => nameN.includes(w));
-      });
+      const matched = findLinkedCatalogProduct(r);
       const defaultSize = (Number(r.yield_count) || 1) >= 3 ? "Med" : "Gde";
       const size = r.ref_size || defaultSize;
-      if (!matched) return { prodName: "Não vinculada", size, price: computeRecipeStats(r).suggested };
+      if (!matched) return { prodName: "Não vinculada", prodShortName: "Não vinculada", size, price: computeRecipeStats(r).suggested };
       const ov = state.overrides[matched.id] || {};
       const price = ov[size] !== undefined ? ov[size] : matched.prices[size];
-      return { prodName: matched.name, size, price: Number(price) || 0 };
+      return { prodName: matched.name, prodShortName: matched.name.replace(/^Torta de\s+/i, ""), size, price: Number(price) || 0 };
     }
 
     let lastCalcStats = null;
@@ -1899,16 +2212,23 @@
       const sizeNames = { Peq: "Pequena", Med: "Média", Gde: "Grande" };
       grid.innerHTML = precRecipes.map(r => {
         const isCurrent = (r.id === precCurrentId);
-        const stats = (isCurrent && lastCalcStats) ? lastCalcStats : computeRecipeStats(r);
-        const cat = getRecipeCurrentCatalogInfo(r);
+        const effectiveR = isCurrent ? {
+          ...r,
+          name: document.getElementById("pName")?.value.trim() || r.name,
+          yield_count: Math.max(1, Number(document.getElementById("pYield")?.value) || r.yield_count || 1),
+          product_id: document.getElementById("pProductId")?.value || undefined,
+          ref_size: document.getElementById("pRefSize")?.value || undefined
+        } : r;
+        const stats = (isCurrent && lastCalcStats) ? lastCalcStats : computeRecipeStats(effectiveR);
+        const cat = getRecipeCurrentCatalogInfo(effectiveR);
         const h = evaluatePriceHealth(cat.price, stats);
-        const activeCls = r.id === precCurrentId ? " active" : "";
+        const activeCls = isCurrent ? " active" : "";
         return `
           <div class="thermo-card${activeCls}" onclick="precSelectRecipe('${esc(r.id)}')">
             <div class="thermo-card-top">
               <div>
-                <div class="thermo-card-title">${esc(r.name)}</div>
-                <div style="font-size:0.72rem;color:var(--muted);">Ref.: ${esc(sizeNames[cat.size] || cat.size)} no cardápio</div>
+                <div class="thermo-card-title">${esc(effectiveR.name)}</div>
+                <div style="font-size:0.72rem;color:var(--muted);">Ref.: ${esc(cat.prodShortName)} • ${esc(sizeNames[cat.size] || cat.size)}</div>
               </div>
               <span class="thermo-pill ${h.cls}">${h.label}</span>
             </div>
@@ -1941,6 +2261,12 @@
       if (!r) return;
       r.name = document.getElementById("pName").value.trim() || "Torta sem nome";
       r.yield_count = Math.max(1, Number(document.getElementById("pYield").value) || 1);
+      const selectedProdId = document.getElementById("pProductId")?.value || "";
+      if (selectedProdId) r.product_id = selectedProdId;
+      else delete r.product_id;
+      const selectedRefSize = document.getElementById("pRefSize")?.value || "";
+      if (selectedRefSize) r.ref_size = selectedRefSize;
+      else delete r.ref_size;
       r.packaging_cost = Number(document.getElementById("pPack").value) || 0;
       r.labor_cost = Number(document.getElementById("pLabor").value) || 0;
       r.fixed_overhead_cost = Number(document.getElementById("pOverhead").value) || 0;
@@ -1951,20 +2277,35 @@
         const ins = row.querySelectorAll("input");
         return { name: ins[0].value.trim(), quantity: Number(ins[1].value) || 0, unit_price: Number(ins[2].value) || 0 };
       }).filter(i => i.name || i.quantity);
-      localStorage.setItem("santodia_prec_recipes", JSON.stringify(precRecipes));
       renderPrecSelector();
       renderPrecFlavorChecks();
       renderThermometerOverview();
-      showAlert("dashAlert", `Ficha "${r.name}" salva com sucesso!`, "ok");
+      try { localStorage.setItem("santodia_prec_recipes", JSON.stringify(precRecipes)); } catch (_) {}
+      adminFetch("/api/admin/savePrecRecipes", { method: "POST", body: JSON.stringify({ recipes: precRecipes }) })
+        .then(res => {
+          if (Array.isArray(res.precRecipes)) {
+            state.precRecipes = res.precRecipes;
+            try { localStorage.setItem("santodia_prec_recipes", JSON.stringify(res.precRecipes)); } catch (_) {}
+          }
+          showAlert("dashAlert", `Ficha "${r.name}" salva na nuvem com sucesso!`, "ok");
+        })
+        .catch(err => showAlert("dashAlert", err?.message || "Erro ao salvar ficha na nuvem.", "err"));
     }
 
-    function precDeleteRecipe() {
+    async function precDeleteRecipe() {
       if (precRecipes.length <= 1) return alert("Mantenha pelo menos uma ficha cadastrada.");
       if (!confirm("Excluir esta ficha de precificação?")) return;
-      precRecipes = precRecipes.filter(x => x.id !== precCurrentId);
-      localStorage.setItem("santodia_prec_recipes", JSON.stringify(precRecipes));
-      precSelectRecipe(precRecipes[0].id);
-      showAlert("dashAlert", "Ficha excluída.", "ok");
+      const nextRecipes = precRecipes.filter(x => x.id !== precCurrentId);
+      try {
+        const res = await adminFetch("/api/admin/savePrecRecipes", { method: "POST", body: JSON.stringify({ recipes: nextRecipes }) });
+        precRecipes = Array.isArray(res.precRecipes) ? res.precRecipes : nextRecipes;
+        state.precRecipes = precRecipes;
+        try { localStorage.setItem("santodia_prec_recipes", JSON.stringify(precRecipes)); } catch (_) {}
+        precSelectRecipe(precRecipes[0].id);
+        showAlert("dashAlert", "Ficha excluída.", "ok");
+      } catch (err) {
+        showAlert("dashAlert", err?.message || "Erro ao excluir ficha.", "err");
+      }
     }
 
     async function precPublishToMenu() {
@@ -1986,17 +2327,13 @@
           Gde: ov.Gde !== undefined ? ov.Gde : base.prices.Gde
         };
         item[size] = price;
-        if (state.scriptUrl) {
-          const res = await apiPost({ action: "updateMenu", pin: state.pin, item });
-          if (!res.ok) return showAlert("dashAlert", res.error || "Erro ao publicar " + base.name, "err");
-        } else {
-          const ovs = JSON.parse(localStorage.getItem("santodia_overrides_local") || "{}");
-          ovs[prodId] = item;
-          localStorage.setItem("santodia_overrides_local", JSON.stringify(ovs));
-          addLocalLog("Admin", "CARDAPIO_ALTERADO", "Produto", prodId, `Precificacao -> ${size}=${price}`);
+        try {
+          await adminFetch("/api/admin/updateMenu", { method: "POST", body: JSON.stringify({ item }) });
+        } catch (err) {
+          return showAlert("dashAlert", err?.message || ("Erro ao publicar " + base.name), "err");
         }
       }
-      await loadAllData();
+      await loadAllData(true);
       showAlert("dashAlert", `✅ ${ids.length} sabor(es) atualizado(s) para ${fmtMoney(price)} (${size}) no Cardápio Online!`, "ok");
     }
 
@@ -2146,81 +2483,81 @@
         }
       };
 
-      if (state.scriptUrl) {
-        if (statusEl) statusEl.textContent = "Salvando na nuvem...";
-        try {
-          const res = await apiPost({ action: "saveOrderSchedule", pin: state.pin, schedule });
-          if (!res.ok) {
-            const errMsg = res.error || "Erro ao salvar horários.";
-            if (errMsg.toLowerCase().includes("desconhecida")) {
-              showAlert("dashAlert", "Publique o arquivo google-apps-script/Code.gs atualizado no Google Apps Script (mantendo a mesma URL /exec) para salvar horários na nuvem.", "err");
-            } else {
-              showAlert("dashAlert", errMsg, "err");
-            }
-            if (statusEl) statusEl.textContent = "";
-            return;
-          }
-          state.orderSchedule = res.orderSchedule || schedule;
-          try {
-            const cached = JSON.parse(sessionStorage.getItem("santodia_admin_session_cache") || "{}");
-            cached.orderSchedule = state.orderSchedule;
-            sessionStorage.setItem("santodia_admin_session_cache", JSON.stringify(cached));
-          } catch (_) {}
-          if (statusEl) statusEl.textContent = "Salvo e publicado no cardápio!";
-          showAlert("dashAlert", "Horários e restrições atualizados no cardápio online!", "ok");
-          await loadAllData();
-        } catch (e) {
-          if (statusEl) statusEl.textContent = "";
-          showAlert("dashAlert", "Erro de rede ao salvar horários.", "err");
-        }
-      } else {
-        state.orderSchedule = schedule;
-        try { localStorage.setItem("santodia_order_schedule_local", JSON.stringify(schedule)); } catch (_) {}
-        addLocalLog("Admin", "HORARIOS_ALTERADOS", "Configuracao", "ORDER_SCHEDULE", `Ativo=${schedule.enabled} | Periodos=${schedule.windows.length} | Semanal=${schedule.weekly.enabled}`);
-        if (statusEl) statusEl.textContent = "Salvo localmente.";
-        showAlert("dashAlert", "Horários salvos no modo local.", "ok");
-        loadLocalData();
-        renderAll();
+      if (statusEl) statusEl.textContent = "Salvando...";
+      try {
+        const res = await adminFetch("/api/admin/saveOrderSchedule", { method: "POST", body: JSON.stringify({ schedule }) });
+        state.orderSchedule = res.orderSchedule || schedule;
+        if (statusEl) statusEl.textContent = "Salvo e publicado no cardápio!";
+        showAlert("dashAlert", "Horários e restrições atualizados no cardápio online!", "ok");
+        await loadAllData(true);
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "";
+        showAlert("dashAlert", e?.message || "Erro ao salvar horários.", "err");
       }
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-      state.scriptUrl = getConfiguredUrl();
-      document.getElementById("urlLoginInput").value = state.scriptUrl;
       updateConnBadge();
       initPricing();
-      try {
-        const savedSpend = localStorage.getItem("santodia_mkt_ads_spend") || "";
-        const spEl = document.getElementById("mktSpendInput");
-        if (spEl && savedSpend) spEl.value = savedSpend;
-      } catch (_) {}
       buildUtmLink();
-
-      // Auto-login instantâneo no F5 (zero tela de login piscando; encerra ao fechar a aba)
-      try {
-        localStorage.removeItem("santodia_admin_saved_session");
-        const savedPin = sessionStorage.getItem("santodia_admin_session_pin") || "";
-        if (savedPin) {
-          state.pin = savedPin;
-          document.getElementById("pinInput").value = savedPin;
-          const cached = sessionStorage.getItem("santodia_admin_session_cache");
-          if (cached) {
-            const parsed = JSON.parse(cached);
-            state.orders = parsed.orders || [];
-            state.logs = parsed.logs || [];
-            state.overrides = parsed.overrides || {};
-            state.orderSchedule = parsed.orderSchedule || null;
-          }
-          document.getElementById("loginView").style.display = "none";
-          document.getElementById("dashView").style.display = "block";
-          document.getElementById("btnRefresh").style.display = "inline-flex";
-          document.getElementById("btnLogout").style.display = "inline-flex";
-          document.getElementById("cfgScriptUrl").value = state.scriptUrl;
-          renderAll();
-          loadAllData();
-        }
-      } catch (_) {}
+      const checking = document.getElementById("loginCheckingMsg");
+      if (checking) checking.style.display = "block";
     });
+  </script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+    const standaloneUrl = new URL(window.location.href);
+    if (standaloneUrl.hostname === "127.0.0.1") {
+      standaloneUrl.hostname = "localhost";
+      window.location.replace(standaloneUrl.toString());
+    } else {
+      const openLink = document.getElementById("openInBrowserLink");
+      if (openLink) {
+        openLink.href = standaloneUrl.toString();
+        if (window.self !== window.top) {
+          openLink.style.display = "inline-flex";
+        }
+      }
+      (async () => {
+        try {
+          const cfgRes = await fetch("/api/firebase-config", { cache: "no-store" });
+          const cfgJson = await cfgRes.json();
+          if (!cfgRes.ok || !cfgJson.ok || !cfgJson.config) {
+            throw new Error(cfgJson.error || "Configuração de login indisponível.");
+          }
+          const app = initializeApp(cfgJson.config);
+          const auth = getAuth(app);
+          const provider = new GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: "select_account" });
+          window.__santodiaAuth = {
+            async getIdToken(forceRefresh = false) {
+              return auth.currentUser ? auth.currentUser.getIdToken(forceRefresh) : null;
+            },
+            async signIn() {
+              return signInWithPopup(auth, provider);
+            },
+            async signOut() {
+              return signOut(auth);
+            }
+          };
+          onAuthStateChanged(auth, (user) => {
+            if (typeof window.onAdminAuthResolved === "function") {
+              window.onAdminAuthResolved(user);
+            }
+          });
+        } catch (err) {
+          const checking = document.getElementById("loginCheckingMsg");
+          if (checking) checking.style.display = "none";
+          const alertEl = document.getElementById("loginAlert");
+          if (alertEl) {
+            alertEl.className = "alert show err";
+            alertEl.textContent = err?.message || "Erro ao inicializar autenticação Google.";
+          }
+        }
+      })();
+    }
   </script>
 </body>
 </html>

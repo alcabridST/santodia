@@ -1,8 +1,7 @@
-// Configuração central do Santo Dia (Cardápio + Área Admin + Marketing)
-// Conectado à planilha "Santo Dia - Pedidos & Admin" via Google Apps Script.
+// Configuração central pública do Santo Dia (Cardápio + Área Admin + Marketing)
+// A comunicação com o backend e o espelhamento com o Google Sheets ficam no servidor (Cloud Run).
 window.SANTO_DIA_CONFIG = {
   WHATSAPP_NUMBER: "5514998026859",
-  APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzkuAIG3X-o4cjEgfm__EbZDzUVrne15NmM6ZVIWGftgqOVhLxQbY_TK0jJ6q-XgrqL/exec",
 
   // GOOGLE ADS (opcional — preencha quando ativar campanhas pagas)
   GOOGLE_ADS_ID: "",
@@ -12,7 +11,7 @@ window.SANTO_DIA_CONFIG = {
   // META PIXEL / META ADS (ativo gratuitamente no Gerenciador de Eventos da Meta)
   META_PIXEL_ID: "1558458399455672",
 
-  // RESTRIÇÃO DE HORÁRIOS PARA ENCOMENDAS (Natal / Ano Novo)
+  // RESTRIÇÃO DE HORÁRIOS PARA ENCOMENDAS (Natal / Ano Novo — fallback inicial antes de carregar do servidor)
   ORDER_SCHEDULE_RESTRICTIONS: {
     enabled: true,
     windows: [
