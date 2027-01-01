@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Santo Dia — Tortas Artesanais</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://santodiaartesanal.cloud.run; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fdfbf7;
+      color: #2d241e;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border: 1px solid #f0e6dc;
+      border-radius: 16px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 8px 28px -6px rgba(139, 58, 30, 0.14);
+    }
+    .spinner {
+      width: 38px;
+      height: 38px;
+      margin: 0 auto 16px;
+      border: 3.5px solid #fbeee8;
+      border-top-color: #8b3a1e;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    h1 {
+      font-size: 1.25rem;
+      color: #8b3a1e;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    p {
+      font-size: 0.94rem;
+      color: #786f66;
+      line-height: 1.45;
+    }
+    .actions {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 11px 16px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary { background: #8b3a1e; color: #ffffff; }
+    .btn-secondary { background: #fbeee8; color: #8b3a1e; }
+    noscript .actions { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <main class="card" id="routerCard">
+    <div class="spinner" id="spinner" aria-hidden="true"></div>
+    <h1 id="title">Santo Dia — Tortas Artesanais</h1>
+    <p id="subtitle">Abrindo cardápio...</p>
+    <div id="fallbackActions" class="actions" hidden></div>
+    <noscript>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://santodiaartesanal.cloud.run/">Abrir Cardápio Principal</a>
+        <a class="btn btn-secondary" href="./index.html">Abrir Cardápio Alternativo</a>
+      </div>
+    </noscript>
+  </main>
+  <script>
+    (function () {
+      const PRIMARY_ORIGIN = "https://santodiaartesanal.cloud.run";
+      const HEALTH_TIMEOUT_MS = 4500;
+
+      const params = new URLSearchParams(window.location.search);
+      const isAdminTarget = params.get("to") === "admin";
+      const hash = window.location.hash || "";
+
+      function buildCleanAdminSearch() {
+        const clean = new URLSearchParams(params);
+        clean.delete("to");
+        const s = clean.toString();
+        return s ? "?" + s : "";
+      }
+
+      function showAdminUnavailable() {
+        const spinner = document.getElementById("spinner");
+        const subtitle = document.getElementById("subtitle");
+        const actions = document.getElementById("fallbackActions");
+        if (spinner) spinner.style.display = "none";
+        if (subtitle) {
+          subtitle.textContent = "O painel administrativo requer o servidor principal (Cloud Run), que está temporariamente indisponível.";
+        }
+        if (actions) {
+          actions.hidden = false;
+          const retryBtn = document.createElement("button");
+          retryBtn.type = "button";
+          retryBtn.className = "btn btn-primary";
+          retryBtn.textContent = "Tentar novamente";
+          retryBtn.addEventListener("click", function () { window.location.reload(); });
+
+          const menuLink = document.createElement("a");
+          menuLink.className = "btn btn-secondary";
+          menuLink.href = "./index.html" + buildCleanAdminSearch() + hash;
+          menuLink.textContent = "Abrir cardápio de contingência";
+
+          actions.appendChild(retryBtn);
+          actions.appendChild(menuLink);
+        }
+      }
+
+      async function route() {
+        const controller = typeof AbortController === "function" ? new AbortController() : null;
+        const timer = controller ? setTimeout(function () { controller.abort(); }, HEALTH_TIMEOUT_MS) : null;
+        try {
+          const res = await fetch(PRIMARY_ORIGIN + "/api/health", {
+            method: "GET",
+            mode: "cors",
+            cache: "no-store",
+            signal: controller ? controller.signal : undefined
+          });
+          if (res && res.ok) {
+            const data = await res.json().catch(function () { return null; });
+            if (data && data.ok === true) {
+              if (isAdminTarget) {
+                window.location.replace(PRIMARY_ORIGIN + "/admin.html" + buildCleanAdminSearch() + hash);
+              } else {
+                window.location.replace(PRIMARY_ORIGIN + "/" + window.location.search + hash);
+              }
+              return;
+            }
+          }
+        } catch (_) {
+          // Fall through to GitHub Pages contingency fallback.
+        } finally {
+          if (timer !== null) clearTimeout(timer);
+        }
+
+        if (isAdminTarget) {
+          showAdminUnavailable();
+        } else {
+          window.location.replace("./index.html" + window.location.search + hash);
+        }
+      }
+
+      route();
+    })();
+  </script>
+</body>
+</html>

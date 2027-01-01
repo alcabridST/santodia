@@ -209,7 +209,25 @@ export function createApp({
   }
 
   // ---------- Public API Endpoints ----------
+  const HEALTH_ALLOWED_ORIGINS = new Set([
+    "https://alcabridst.github.io",
+    "https://santodiaartesanal.cloud.run"
+  ]);
+  function applyHealthCorsHeaders(req, res) {
+    res.setHeader("Cache-Control", "no-store");
+    const origin = String(req.headers.origin || "").trim().toLowerCase();
+    if (HEALTH_ALLOWED_ORIGINS.has(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+      res.setHeader("Vary", "Origin");
+    }
+  }
+  app.options("/api/health", (req, res) => {
+    applyHealthCorsHeaders(req, res);
+    res.status(204).end();
+  });
   app.get("/api/health", (req, res) => {
+    applyHealthCorsHeaders(req, res);
     res.json({ ok: true, status: "healthy", timestamp: new Date().toISOString() });
   });
 
@@ -949,6 +967,19 @@ export function createApp({
   app.get(["/", "/index.html"], (req, res) => {
     res.setHeader("Cache-Control", "no-cache");
     res.sendFile(path.join(rootDir, "index.html"));
+  });
+
+  app.get("/go.html", (req, res) => {
+    const rawUrl = String(req.originalUrl || "");
+    const qIdx = rawUrl.indexOf("?");
+    const rawQuery = qIdx >= 0 ? rawUrl.slice(qIdx) : "";
+    if (req.query?.to === "admin") {
+      const params = new URLSearchParams(rawQuery);
+      params.delete("to");
+      const clean = params.toString();
+      return res.redirect(302, "/admin.html" + (clean ? "?" + clean : ""));
+    }
+    return res.redirect(302, "/" + rawQuery);
   });
 
   app.get(["/admin", "/admin.html"], (req, res) => {

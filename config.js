@@ -3,6 +3,10 @@
 window.SANTO_DIA_CONFIG = {
   WHATSAPP_NUMBER: "5514998026859",
 
+  // URL pública do Apps Script usada apenas como fallback (GitHub Pages ou indisponibilidade do Cloud Run).
+  // Ações administrativas continuam protegidas por PIN no servidor Cloud Run.
+  FALLBACK_APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzkuAIG3X-o4cjEgfm__EbZDzUVrne15NmM6ZVIWGftgqOVhLxQbY_TK0jJ6q-XgrqL/exec",
+
   // GOOGLE ADS (opcional — preencha quando ativar campanhas pagas)
   GOOGLE_ADS_ID: "",
   GOOGLE_ADS_CONVERSION_LABEL: "",

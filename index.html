@@ -6,7 +6,7 @@
   <title>Santo Dia - Tortas Artesanais | Cardápio & Encomendas</title>
   <meta name="description" content="Tortas doces e salgadas artesanais com amor em cada pedaço. Faça sua encomenda direta pelo WhatsApp.">
   <!-- HEADERS & POLÍTICAS DE SEGURANÇA (Checklist Geraldo Alvês #03, #48, #54, #57) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.com.br https://www.facebook.com https://connect.facebook.net; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net; frame-src 'self' https://www.googletagmanager.com https://td.doubleclick.net;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.google-analytics.com https://analytics.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.com.br https://www.facebook.com https://connect.facebook.net; img-src 'self' data: https://*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net; frame-src 'self' https://www.googletagmanager.com https://td.doubleclick.net;">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <!-- Prévia em iframe permitida para evitar tela em branco em ambientes incorporados -->
@@ -1191,10 +1191,14 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229a"></script>
+  <script src="config.js?v=20270101a"></script>
   <script>
     const CFG = window.SANTO_DIA_CONFIG || {};
     const WHATSAPP_NUMBER = CFG.WHATSAPP_NUMBER || "5514998026859";
+    const IS_STATIC_FALLBACK_HOST = /(^|\.)github\.io$/i.test(window.location.hostname || "");
+    function getFallbackAppsScriptUrl() {
+      return (CFG.FALLBACK_APPS_SCRIPT_URL || CFG.APPS_SCRIPT_URL || "").trim();
+    }
 
     // === GOOGLE ADS & ATRIBUIÇÃO DE ORIGEM (UTM / gclid / Instagram) ===
     function initGoogleAds() {
@@ -1624,28 +1628,50 @@
       await loadMenuOverrides();
     }
 
+    function applyMenuOverridesPayload(data) {
+      if (data.orderSchedule && typeof data.orderSchedule === "object") {
+        runtimeOrderSchedule = data.orderSchedule;
+        applyScheduleRestrictionUI();
+      }
+      if (data.overrides) {
+        products.forEach(p => {
+          const ov = data.overrides[p.id];
+          if (!ov) return;
+          p.paused = (ov.ativo === false);
+          if (ov.Peq !== undefined) p.prices.Peq = ov.Peq;
+          if (ov.Med !== undefined) p.prices.Med = ov.Med;
+          if (ov.Gde !== undefined) p.prices.Gde = ov.Gde;
+        });
+        const activeBtn = document.querySelector(".filter-btn.active");
+        const cat = activeBtn ? activeBtn.getAttribute("data-category") : "all";
+        const q = document.getElementById("searchInput").value || "";
+        renderProducts(cat, q);
+      }
+    }
+
     async function loadMenuOverrides() {
-      try {
-        const res = await fetch("/api/menu-overrides", { method: "GET" });
-        const data = await res.json();
-        if (data && data.ok) {
-          if (data.orderSchedule && typeof data.orderSchedule === "object") {
-            runtimeOrderSchedule = data.orderSchedule;
-            applyScheduleRestrictionUI();
+      if (!IS_STATIC_FALLBACK_HOST) {
+        try {
+          const res = await fetch("/api/menu-overrides", { method: "GET", cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok) {
+              applyMenuOverridesPayload(data);
+              return;
+            }
           }
-          if (data.overrides) {
-            products.forEach(p => {
-              const ov = data.overrides[p.id];
-              if (!ov) return;
-              p.paused = (ov.ativo === false);
-              if (ov.Peq !== undefined) p.prices.Peq = ov.Peq;
-              if (ov.Med !== undefined) p.prices.Med = ov.Med;
-              if (ov.Gde !== undefined) p.prices.Gde = ov.Gde;
-            });
-            const activeBtn = document.querySelector(".filter-btn.active");
-            const cat = activeBtn ? activeBtn.getAttribute("data-category") : "all";
-            const q = document.getElementById("searchInput").value || "";
-            renderProducts(cat, q);
+        } catch (_) {}
+      }
+
+      const scriptUrl = getFallbackAppsScriptUrl();
+      if (!scriptUrl) return;
+      try {
+        const sep = scriptUrl.includes("?") ? "&" : "?";
+        const res = await fetch(`${scriptUrl}${sep}action=getMenuOverrides`, { method: "GET", cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok) {
+            applyMenuOverridesPayload(data);
           }
         }
       } catch (_) {}
@@ -2034,15 +2060,54 @@
         localStorage.setItem("santodia_orders_local", JSON.stringify(localOrders.slice(0, 300)));
       } catch (_) {}
 
-      // Envia para o backend (persiste no banco e espelha em segundo plano) sem atrasar o WhatsApp
-      try {
-        fetch("/api/orders", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ order: orderRecord }),
-          keepalive: true
-        }).catch(() => {});
-      } catch (_) {}
+      // Envia para o backend (Cloud Run) ou diretamente para o Google Sheets no modo contingência,
+      // sem atrasar a abertura do WhatsApp.
+      function sendOrderToSheetsFallback(record) {
+        const scriptUrl = getFallbackAppsScriptUrl();
+        if (!scriptUrl) return;
+        const items = (record.items || []).map(it => ({
+          id: it.id,
+          name: it.name,
+          size: it.size,
+          qty: it.qty,
+          price: it.price
+        }));
+        const ItensResumo = items.map(it => `${it.qty}x ${it.name} (${it.size})`).join("; ");
+        try {
+          fetch(scriptUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "createOrder",
+              order: { ...record, items, ItensResumo }
+            }),
+            keepalive: true
+          }).catch(() => {});
+        } catch (_) {}
+      }
+
+      if (IS_STATIC_FALLBACK_HOST) {
+        sendOrderToSheetsFallback(orderRecord);
+      } else {
+        try {
+          fetch("/api/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ order: orderRecord }),
+            keepalive: true
+          })
+            .then(res => {
+              if (!res.ok && (res.status === 404 || res.status >= 500)) {
+                sendOrderToSheetsFallback(orderRecord);
+              }
+            })
+            .catch(() => {
+              sendOrderToSheetsFallback(orderRecord);
+            });
+        } catch (_) {
+          sendOrderToSheetsFallback(orderRecord);
+        }
+      }
 
       let msg = `*NOVA ENCOMENDA - SANTO DIA TORTAS ARTESANAIS* 🥧\n`;
       msg += `*Pedido:* #${orderId}\n`;
@@ -2066,7 +2131,10 @@
       trackOrderConversion(orderId, total);
 
       const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
-      window.open(url, "_blank");
+      const waWin = window.open(url, "_blank");
+      if (!waWin) {
+        window.location.href = url;
+      }
 
       // Limpa a sacola após enviar
       cart = [];
