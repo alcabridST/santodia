@@ -3,6 +3,7 @@
 .env
 .env.*
 tests/
+scripts/
 node_modules/.cache/
 .cache/
 .turbo/
