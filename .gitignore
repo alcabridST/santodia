@@ -1,6 +1,7 @@
 node_modules/
 .env
 .env.*
+gha-creds-*.json
 coverage/
 .cache/
 .turbo/

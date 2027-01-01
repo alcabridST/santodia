@@ -105,7 +105,13 @@ jobs:
           EXCLUDED_FILES = {".gitignore", ".gcloudignore", ".DS_Store", "README.md"}
 
           def excluded(name):
-              return name in EXCLUDED_FILES or name == ".env" or name.startswith(".env.") or name.endswith((".log", ".map", ".tsbuildinfo"))
+              return (
+                  name in EXCLUDED_FILES
+                  or name == ".env"
+                  or name.startswith(".env.")
+                  or (name.startswith("gha-creds-") and name.endswith(".json"))
+                  or name.endswith((".log", ".map", ".tsbuildinfo"))
+              )
 
           def collect(root):
               out = {}

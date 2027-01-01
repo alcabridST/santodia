@@ -96,6 +96,8 @@ def is_excluded_file(name):
         return True
     if name == ".env" or name.startswith(".env."):
         return True
+    if name.startswith("gha-creds-") and name.endswith(".json"):
+        return True
     if name.endswith((".log", ".map", ".tsbuildinfo")):
         return True
     return False
@@ -157,8 +159,8 @@ if [ -z "${STATUS_OUT}" ]; then
   exit 0
 fi
 
-if echo "${STATUS_OUT}" | grep -E '(^|[[:space:]/])(\.env($|\.)|node_modules(/|$))' >/dev/null; then
-  echo "ERRO DE SEGURANÇA: Arquivo sensível (.env/node_modules) detectado no status do git. Abortando." >&2
+if echo "${STATUS_OUT}" | grep -E '(^|[[:space:]/])(\.env($|\.)|node_modules(/|$)|gha-creds-.*\.json$)' >/dev/null; then
+  echo "ERRO DE SEGURANÇA: Arquivo sensível (.env/node_modules/gha-creds) detectado no status do git. Abortando." >&2
   echo "${STATUS_OUT}" >&2
   exit 1
 fi
