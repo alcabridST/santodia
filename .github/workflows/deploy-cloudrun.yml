@@ -1,0 +1,173 @@
+name: Deploy GitHub to Cloud Run
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - ".github/**"
+      - "scripts/**"
+      - ".gitignore"
+      - ".gcloudignore"
+      - "README.md"
+  workflow_dispatch:
+    inputs:
+      force_deploy:
+        description: "Forçar deploy mesmo sem diferenças em relação à revisão ativa"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: sync-and-deploy-santodia
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'chore(sync):')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate JavaScript syntax
+        run: |
+          node --check server.js
+          node --check lib/catalog.js
+          node --check lib/sheetsMirror.js
+
+      - name: Authenticate to Google Cloud (WIF)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SYNC_SA_EMAIL }}
+
+      - name: Setup gcloud CLI (with alpha)
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          install_components: "alpha"
+
+      - name: Check symmetric drift against active Cloud Run revision
+        id: drift
+        env:
+          FORCE_DEPLOY: ${{ github.event_name == 'workflow_dispatch' && inputs.force_deploy == true }}
+        run: |
+          if [ "${FORCE_DEPLOY}" = "true" ]; then
+            echo "force_deploy=true — deploy será executado."
+            echo "needs_deploy=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          SERVICE_JSON="$(gcloud run services describe santodia \
+            --project=gen-lang-client-0465419458 \
+            --region=us-east1 \
+            --format="json(status.latestReadyRevisionName,spec.template.metadata.annotations)" \
+            --quiet)"
+
+          PARSED="$(python3 - "${SERVICE_JSON}" <<'PY'
+          import json, sys
+          data = json.loads(sys.argv[1])
+          rev = (data.get("status") or {}).get("latestReadyRevisionName") or ""
+          ann = ((data.get("spec") or {}).get("template") or {}).get("metadata", {}).get("annotations") or {}
+          sources = json.loads(ann.get("run.googleapis.com/sources") or "{}")
+          uri = next((v.split("#", 1)[0] for v in sources.values() if isinstance(v, str) and v.startswith("gs://")), "")
+          if not rev or not uri:
+              raise SystemExit(f"Não foi possível obter revisão/source URI (rev={rev!r}, uri={uri!r})")
+          print(rev)
+          print(uri)
+          PY
+          )"
+          REVISION="$(echo "${PARSED}" | sed -n '1p')"
+          SOURCE_URI="$(echo "${PARSED}" | sed -n '2p')"
+
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "${TMP_DIR}"' EXIT
+          mkdir -p "${TMP_DIR}/src"
+          gcloud storage cp "${SOURCE_URI}" "${TMP_DIR}/source.tar.gz" --project=gen-lang-client-0465419458 --quiet
+          tar -xzf "${TMP_DIR}/source.tar.gz" -C "${TMP_DIR}/src"
+
+          DIFF_OUT="$(python3 - "${TMP_DIR}/src" "." <<'PY'
+          import hashlib, os, sys
+          cr_root, gh_root = sys.argv[1], sys.argv[2]
+          EXCLUDED_DIRS = {".git", ".github", "node_modules", "scripts", "tests", "coverage", ".cache", ".turbo"}
+          EXCLUDED_FILES = {".gitignore", ".gcloudignore", ".DS_Store", "README.md"}
+
+          def excluded(name):
+              return name in EXCLUDED_FILES or name == ".env" or name.startswith(".env.") or name.endswith((".log", ".map", ".tsbuildinfo"))
+
+          def collect(root):
+              out = {}
+              for dp, dns, fns in os.walk(root):
+                  dns[:] = sorted(d for d in dns if d not in EXCLUDED_DIRS)
+                  for fn in sorted(fns):
+                      if excluded(fn):
+                          continue
+                      p = os.path.join(dp, fn)
+                      if not os.path.isfile(p):
+                          continue
+                      h = hashlib.sha256()
+                      with open(p, "rb") as f:
+                          for chunk in iter(lambda: f.read(65536), b""):
+                              h.update(chunk)
+                      out[os.path.relpath(p, root)] = h.hexdigest()
+              return out
+
+          cr_map = collect(cr_root)
+          gh_map = collect(gh_root)
+          diffs = []
+          for k in sorted(set(cr_map) | set(gh_map)):
+              if k not in cr_map:
+                  diffs.append(f"+ {k}")
+              elif k not in gh_map:
+                  diffs.append(f"- {k}")
+              elif cr_map[k] != gh_map[k]:
+                  diffs.append(f"M {k}")
+          if diffs:
+              print("\n".join(diffs))
+          else:
+              print("NO_DRIFT")
+          PY
+          )"
+
+          if [ "${DIFF_OUT}" = "NO_DRIFT" ]; then
+            echo "Sem diferenças entre GitHub (main) e Cloud Run (${REVISION}). Pulando deploy."
+            echo "needs_deploy=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "Diferenças detectadas em relação a ${REVISION}:"
+            echo "${DIFF_OUT}"
+            echo "needs_deploy=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Install production dependencies
+        if: steps.drift.outputs.needs_deploy == 'true'
+        run: npm install --omit=dev --no-audit --no-fund
+
+      - name: Deploy to Cloud Run
+        if: steps.drift.outputs.needs_deploy == 'true'
+        run: |
+          CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy santodia \
+            --project=gen-lang-client-0465419458 \
+            --source . --no-build --base-image=nodejs22 --run-upload \
+            --region=us-east1 --allow-unauthenticated \
+            --labels=managed-by=antigravity --quiet
+
+      - name: Verify Cloud Run readiness
+        if: steps.drift.outputs.needs_deploy == 'true'
+        run: |
+          gcloud run services describe santodia \
+            --project=gen-lang-client-0465419458 \
+            --region=us-east1 \
+            --format="yaml(status.latestReadyRevisionName,status.url,status.conditions)" \
+            --quiet

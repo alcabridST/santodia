@@ -88,7 +88,7 @@ import hashlib, os, shutil, sys
 
 src_root, dst_root, dry_flag = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
 
-EXCLUDED_DIRS = {".git", "node_modules", "scripts", "tests", "coverage", ".cache", ".turbo"}
+EXCLUDED_DIRS = {".git", ".github", "node_modules", "scripts", "tests", "coverage", ".cache", ".turbo"}
 EXCLUDED_FILES = {".gitignore", ".gcloudignore", ".DS_Store"}
 
 def is_excluded_file(name):
@@ -171,7 +171,7 @@ if [ -z "$(git -C "${REPO_DIR}" config user.email || true)" ]; then
 fi
 
 git -C "${REPO_DIR}" add -A
-git -C "${REPO_DIR}" commit -m "chore(sync): sincroniza revisão ${REVISION} do Cloud Run"
+git -C "${REPO_DIR}" commit -m "chore(sync): sincroniza revisão ${REVISION} do Cloud Run [skip ci]"
 COMMIT_SHA="$(git -C "${REPO_DIR}" rev-parse --short HEAD)"
 
 if [ "${NO_PUSH}" -eq 0 ]; then
