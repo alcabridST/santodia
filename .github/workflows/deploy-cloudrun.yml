@@ -102,7 +102,7 @@ jobs:
           import hashlib, os, sys
           cr_root, gh_root = sys.argv[1], sys.argv[2]
           EXCLUDED_DIRS = {".git", ".github", "node_modules", "scripts", "tests", "coverage", ".cache", ".turbo"}
-          EXCLUDED_FILES = {".gitignore", ".gcloudignore", ".DS_Store", "README.md"}
+          EXCLUDED_FILES = {".gitignore", ".gcloudignore", ".DS_Store", "README.md", "package-lock.json"}
 
           def excluded(name):
               return (
@@ -158,7 +158,7 @@ jobs:
 
       - name: Install production dependencies
         if: steps.drift.outputs.needs_deploy == 'true'
-        run: npm install --omit=dev --no-audit --no-fund
+        run: npm install --omit=dev --no-audit --no-fund --no-package-lock
 
       - name: Deploy to Cloud Run
         if: steps.drift.outputs.needs_deploy == 'true'

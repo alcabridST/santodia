@@ -89,7 +89,7 @@ import hashlib, os, shutil, sys
 src_root, dst_root, dry_flag = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
 
 EXCLUDED_DIRS = {".git", ".github", "node_modules", "scripts", "tests", "coverage", ".cache", ".turbo"}
-EXCLUDED_FILES = {".gitignore", ".gcloudignore", ".DS_Store"}
+EXCLUDED_FILES = {".gitignore", ".gcloudignore", ".DS_Store", "package-lock.json"}
 
 def is_excluded_file(name):
     if name in EXCLUDED_FILES:
